@@ -1,0 +1,63 @@
+{
+  "projects": [
+    {
+      "name": "TruthLens",
+      "goal": "Helps people who scroll check what is real, what is true, and how much they scroll",
+      "who": "People who use social media",
+      "where": "Android phones",
+      "look": "Light, clean and simple",
+      "later": "Speech in videos, words on screen, automatic checks while scrolling, weekly statistics",
+      "tools": "Kotlin and Jetpack Compose app. Python FastAPI server. Free local AI model (qwen2.5:3b). ONNX image detector.",
+      "risks": "AI can be wrong. Some websites block reading. The scroll counter needs clear consent.",
+      "agreed": false,
+      "features": [
+        {
+          "name": "AI-media check",
+          "done": "I pick a photo and see if it looks AI-made, with the limits explained",
+          "keep": "It never decides if a claim is true",
+          "stage": "saved",
+          "tests": {
+            "normal": true,
+            "wrong": true,
+            "extreme": true,
+            "old": true
+          }
+        },
+        {
+          "name": "Fact check",
+          "done": "I share a claim and see a verdict with real sources I can open",
+          "keep": "No evidence means Unverified, never False",
+          "stage": "saved",
+          "tests": {
+            "normal": true,
+            "wrong": true,
+            "extreme": true,
+            "old": true
+          }
+        },
+        {
+          "name": "Scroll counter",
+          "done": "I scroll in a supported app and the count goes up",
+          "keep": "Nothing is counted before I agree",
+          "stage": "test",
+          "fail": "YouTube asked for an update, so its count could not be tested twice",
+          "tests": {
+            "normal": true,
+            "wrong": true,
+            "extreme": true,
+            "old": false
+          }
+        }
+      ],
+      "release": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "changes": []
+    }
+  ]
+}

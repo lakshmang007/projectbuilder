@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project Builder</title>
+<style>
+:root{color-scheme:light;--ink:#1d2b26;--soft:#5d6b65;--line:#dde5e1;--green:#1c7a55;--tint:#edf7f2;--red:#b3402a}
+*{box-sizing:border-box}
+body{margin:0;overflow-wrap:anywhere;background:#fff;color:var(--ink);font:17px/1.55 "Segoe UI",system-ui,sans-serif}
+header,.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:22px;padding-bottom:18px}
+header h1{font-size:20px;margin:0 auto 0 0}
+.wrap{padding-bottom:90px}
+nav{display:grid;grid-template-columns:repeat(5,1fr);background:var(--tint);border-radius:16px;padding:6px;margin-bottom:36px}
+nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;font-size:14px;color:var(--soft);border-radius:12px}
+nav button[aria-current]{background:#fff;color:var(--ink)}
+.dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1.5px solid var(--line);font-size:14px}
+nav [aria-current] .dot{border-color:var(--green);color:var(--green)}
+nav .dot.ok{background:var(--green);border-color:var(--green);color:#fff}
+h2{font-size:30px;line-height:1.2;margin:0 0 4px}h2:focus{outline:none}
+h3{font-size:18px;margin:0}
+.lead{color:var(--soft);margin:0 0 26px}
+.f{margin:0 0 22px}
+label.f{display:block;font-weight:600}label.f select{margin-top:6px}
+.f label{display:block;font-weight:600;margin-bottom:6px}
+input,textarea,select,button{font:inherit;color:inherit}
+input:not([type=checkbox]),textarea,select{width:100%;background:#fff;border:1.5px solid #a9bab2;border-radius:10px;padding:10px 13px}
+textarea{resize:vertical;min-height:76px}
+header select{width:auto;max-width:190px}
+button,summary{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:8px 15px;font-weight:600;cursor:pointer;min-height:42px}
+button:hover,summary:hover{border-color:var(--green)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.go{background:var(--green);border-color:var(--green);color:#fff}
+.bad{color:var(--red)}
+:focus-visible{outline:3px solid #8fcdb2;outline-offset:2px}
+.ex{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:9px;font-size:14px;color:var(--soft)}
+.ex[hidden]{display:none}
+.ex button{background:var(--tint);border-color:transparent;color:#17613f;font-weight:400;padding:5px 12px;min-height:34px;text-align:left}
+.ex button:hover{border-color:var(--green)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row>input{flex:1;min-width:0}
+.check{display:flex;gap:11px;align-items:flex-start;padding:7px 0}
+.check input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--green)}
+.check+.f{margin-top:18px}
+.box{border:1.5px solid var(--line);border-radius:14px;padding:20px;margin:0 0 22px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:8px 0}
+.stages{display:flex;flex-wrap:wrap;gap:4px 16px;list-style:none;padding:0;margin:8px 0 20px;color:var(--soft);font-size:15px}
+.stages .now{color:var(--green);font-weight:700;border-bottom:2px solid}
+.stages .now.fix{color:var(--red)}
+details.opt{margin:0 0 22px}details.opt summary{border:0;padding:8px 0;color:var(--green)}details.opt[open] summary{margin-bottom:10px}
+.more{position:relative}.more summary{list-style:none}.more summary::-webkit-details-marker{display:none}
+.more div{position:absolute;right:0;top:48px;z-index:2;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:6px;display:grid;width:150px}
+.more div button{border:0;text-align:left}.more div button:hover{background:var(--tint)}
+aside{background:var(--tint);border-radius:16px;padding:20px;margin-top:34px}
+aside textarea{height:230px;margin:10px 0;border-color:transparent}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);background:var(--ink);color:#fff;border-radius:10px;padding:10px 18px;margin:0}
+#msg:empty{padding:0}
+@media(max-width:520px){header h1{width:100%}nav button{font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Project Builder</h1>
+  <select id="pick" aria-label="Current project"></select>
+  <button id="new">New</button>
+  <details class="more" id="more"><summary>More</summary><div>
+    <button id="backup">Back up</button>
+    <button id="restore">Restore</button>
+    <button id="del" class="bad">Delete project</button>
+  </div></details>
+  <input id="file" type="file" accept=".json" hidden>
+</header>
+<div class="wrap">
+  <nav id="nav" aria-label="Workflow steps"></nav>
+  <main id="main"></main>
+  <aside>
+    <h3>Your prompt</h3>
+    <textarea id="out" readonly aria-label="Generated prompt"></textarea>
+    <button id="copy" class="go">Copy prompt</button>
+  </aside>
+</div>
+<p id="msg" role="status"></p>
+<script>
+const KEY = 'project-builder-v1', $ = id => document.getElementById(id);
+const STAGES = {build:'Build', test:'Test', fix:'Fix', review:'Review', saved:'Saved'};
+const TESTS = {normal:'Normal input works', wrong:'Wrong input shows a clear message', extreme:'Extreme input does not break it', old:'Older features still work'};
+const RELEASE = ['Every must-have feature works','All tests pass, on more than one device','No passwords or keys in the code','Users agree to data use and can delete it','Licences and store rules are followed','Setup guide is written, and undo has been tried'];
+const TEXT = ['name','goal','who','where','look','later','tools','risks'];
+// Example library: click one to fill an empty field.
+const EXAMPLES = {
+  name:['Water Reminder','Pocket Money Tracker','Class Notes'],
+  goal:['Reminds you to drink water during the day','Shows where your money goes each month','Keeps all class notes in one place'],
+  who:['Busy students','Families','Me and my friends'],
+  where:['Android phones','Any web browser','Windows laptops'],
+  feature:['Add an item','See a list','Search','Daily reminder','Sign in'],
+  later:['Dark mode','More languages','Sharing with friends'],
+  look:['Clean and simple, white and green','Bright and playful','Calm, with large text'],
+  tools:['Not sure, please suggest free tools','One simple web page','Kotlin Android app'],
+  risks:['I am new to coding','It must work without internet','It stores personal data'],
+  done:['I add an item and it appears in the list','The list is still there after I reopen the app','I get a reminder at the time I chose'],
+  keep:['The home screen','Saved data','Everything that already works'],
+  fail:['Nothing happens when I tap the button','The app closes by itself','My saved items disappear'],
+  what:['Change the main colour to blue','Let people use it without signing in','Add a search box'],
+  why:['It is easier to use','Friends who tried it asked for it','It costs less']
+};
+const str = x => typeof x === 'string' ? x : '';
+const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+// Restored files are untrusted, so every project is rebuilt from known fields.
+function clean(p) {
+  p = p && typeof p === 'object' ? p : {};
+  const o = {id:id(), agreed:p.agreed === true};
+  TEXT.forEach(k => o[k] = str(p[k]));
+  o.release = RELEASE.map((_, i) => p.release?.[i] === true);
+  o.draft = {what:str(p.draft?.what), why:str(p.draft?.why), keep:str(p.draft?.keep)};
+  o.features = (Array.isArray(p.features) ? p.features : []).map(f => ({
+    id:id(), name:str(f?.name), done:str(f?.done), keep:str(f?.keep), fail:str(f?.fail), change:str(f?.change),
+    stage:Object.hasOwn(STAGES, str(f?.stage)) ? f.stage : 'build',
+    tests:Object.fromEntries(Object.keys(TESTS).map(k => [k, f?.tests?.[k] === true]))}));
+  o.changes = (Array.isArray(p.changes) ? p.changes : []).map(c => ({date:str(c?.date), what:str(c?.what), why:str(c?.why)}));
+  return o;
+}
+let projects = [], cur = 0, step = 'understand', openId = '', canSave = true;
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (Array.isArray(s?.projects)) { projects = s.projects.map(clean); cur = projects[s.cur] ? s.cur : 0; }
+} catch { canSave = false; }
+if (!projects.length) projects = [clean()];
+const P = () => projects[cur];
+let timer;
+const say = t => { $('msg').textContent = t; clearTimeout(timer); if (t) timer = setTimeout(() => $('msg').textContent = '', 6000); };
+function save() {
+  if (!canSave) return say('Not saving in this browser. Use Back up to keep your work.');
+  try { localStorage.setItem(KEY, JSON.stringify({projects, cur})); }
+  catch { say('Could not save in this browser. Use Back up to keep your work.'); }
+}
+
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) k in e ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids.flat(Infinity).filter(k => k != null && k !== false));
+  return e;
+}
+const changed = () => { save(); refresh(); };
+const examples = (list, pick) => h('div', {className:'ex', role:'group', 'aria-label':'Examples'}, 'Try:', list.map(t => h('button', {type:'button', onclick:() => pick(t)}, t)));
+function field(label, o, k, area) {
+  const e = h(area ? 'textarea' : 'input', {id:'f-' + k, value:o[k], oninput:() => { o[k] = e.value; ex.hidden = has(e.value); changed(); }});
+  const ex = examples(EXAMPLES[k], t => { e.value = t; e.oninput(); e.focus(); });
+  ex.hidden = has(o[k]);
+  return h('div', {className:'f'}, h('label', {htmlFor:e.id}, label), e, ex);
+}
+const check = (label, o, k, after) => h('label', {className:'check'},
+  h('input', {type:'checkbox', checked:o[k], onchange:e => { o[k] = e.target.checked; changed(); after?.(); }}), h('span', {}, label));
+const btn = (label, onclick, className = '', disabled = false) => h('button', {onclick, className, disabled}, label);
+const go = s => { step = s; render(true); };
+const has = s => s.trim() !== '';
+
+const STEPS = {
+  understand:['Idea', p => has(p.name) && has(p.goal) && has(p.who) && p.features.length > 0],
+  plan:['Plan', p => has(p.tools) && p.agreed],
+  loop:['Build', p => p.features.length > 0 && p.features.every(f => f.stage === 'saved')],
+  release:['Release', p => p.release.every(Boolean) && STEPS.loop[1](p)],
+  change:['Change', null]
+};
+
+const views = {
+  understand(p) {
+    const add = h('input', {'aria-label':'New must-have feature'});
+    const addFeature = t => { p.features.push(clean({features:[{name:t.trim()}]}).features[0]); save(); render(); document.querySelector('form input').focus(); };
+    return [head('What do you want to build?', 'Use simple words, or tap an example.'),
+      field('Project name', p, 'name'),
+      field('What does it do?', p, 'goal'),
+      field('Who will use it?', p, 'who'),
+      h('div', {className:'box'}, h('h3', {}, 'Must-have features'),
+        p.features.map(f => h('div', {className:'item'}, h('span', {}, f.name),
+          btn('Remove', () => { if (confirm(`Remove "${f.name}" and its test notes?`)) { p.features = p.features.filter(x => x !== f); save(); render(); } }))),
+        h('form', {className:'row', style:'margin-top:14px', onsubmit:e => { e.preventDefault(); has(add.value) ? addFeature(add.value) : add.focus(); }}, add, h('button', {}, 'Add')),
+        examples(EXAMPLES.feature.filter(t => !p.features.some(f => f.name === t)), addFeature)),
+      h('details', {className:'opt', open:has(p.where + p.later + p.look)}, h('summary', {}, 'More details (optional)'),
+        field('Where will it run?', p, 'where'), field('What can wait until later?', p, 'later'), field('Look and feel', p, 'look')),
+      btn('Next: Plan', () => go('plan'), 'go')];
+  },
+  plan(p) {
+    return [head('Make a plan', 'Copy the prompt below to your AI coder. Then note its choices here.'),
+      field('Tools and technology', p, 'tools', true),
+      field('Risks', p, 'risks', true),
+      check('I have read the plan and agree to it', p, 'agreed'),
+      h('p', {}, btn('Next: Build', () => go('loop'), 'go'))];
+  },
+  loop(p) {
+    if (!p.features.length) return [head('Build one thing at a time', 'You have no features yet. Add at least one to start.'), btn('Add features', () => go('understand'), 'go')];
+    const f = current(p);
+    const move = s => { f.stage = s; if (s === 'test') Object.keys(TESTS).forEach(k => f.tests[k] = false);
+      if (s === 'saved') f.change = f.fail = openId = ''; save(); render(true);
+      if (s === 'saved') say(current(p).stage === 'saved' ? 'Saved. All features are done.' : `Saved. Next: ${current(p).name.slice(0, 60)}`); };
+    const pass = btn('Pass: go to review', () => move('review'), 'go', !Object.values(f.tests).every(Boolean));
+    const fail = btn('Fail: fix it', () => move('fix'), 'bad');
+    const next = p.features.find(x => x.stage !== 'saved');
+    const act = {
+      build:[h('p', {}, 'Copy the prompt and let the AI build this one feature.'), btn('It runs: go to testing', () => move('test'), 'go')],
+      test:[h('p', {}, 'Try each one yourself. Tick only what you have seen working.'),
+        Object.entries(TESTS).map(([k, t]) => check(t, f.tests, k, () => pass.disabled = !Object.values(f.tests).every(Boolean))),
+        field('What went wrong, if anything?', f, 'fail', true), h('div', {className:'row'}, pass, fail)],
+      fix:[field('What went wrong?', f, 'fail', true), btn('Fixed: test again', () => move('test'), 'go')],
+      review:[h('p', {}, 'Ask the AI to review the code and save it to Git.'), btn('Saved to Git', () => move('saved'), 'go')],
+      saved:[h('p', {}, next ? 'This feature is saved. Move on to the next one.' : 'All must-have features are saved.'),
+        next ? btn('Next feature', () => { openId = next.id; render(true); }, 'go') : btn('Next: Release', () => go('release'), 'go')]
+    }[f.stage];
+    return [head('Build one thing at a time', 'Build it, test it, save it. Then start the next.'),
+      h('label', {className:'f'}, 'Feature', h('select', {onchange:e => { openId = e.target.value; render(); }},
+        p.features.map(x => h('option', {value:x.id, selected:x === f}, `${x.name} (${STAGES[x.stage]})`)))),
+      h('div', {className:'box'}, h('h3', {}, f.name),
+        h('ol', {className:'stages'}, Object.entries(STAGES).map(([k, t]) => h('li', k === f.stage ? {className:'now ' + k, 'aria-current':'step'} : {}, t))),
+        f.change && h('p', {}, h('strong', {}, 'Change to make: '), f.change),
+        field('Done means I should see', f, 'done', true),
+        field('What must not change?', f, 'keep', true), act)];
+  },
+  release(p) {
+    const left = p.features.filter(f => f.stage !== 'saved').length;
+    return [head('Ready to share?', 'Give it to a few people first, watch for problems, then to everyone.'),
+      (left > 0 || !p.features.length) && h('p', {}, h('strong', {}, p.features.length ? `Not ready yet: ${left} of ${p.features.length} features not saved.` : 'Not ready yet: no features added.')),
+      h('div', {className:'box'}, RELEASE.map((t, i) => check(t, p.release, i)))];
+  },
+  change(p) {
+    const d = p.draft, hit = new Set();
+    return [head('Change something', 'Save your working version to Git first. Then describe the change.'),
+      field('What should change?', d, 'what', true),
+      field('Why?', d, 'why'),
+      field('What must stay the same?', d, 'keep'),
+      p.features.length > 0 && h('div', {className:'box'}, h('h3', {}, 'Which features does it affect?'),
+        h('p', {}, 'Not sure? Copy the prompt and ask the AI first.'),
+        p.features.map(f => h('label', {className:'check'}, h('input', {type:'checkbox', onchange:e => e.target.checked ? hit.add(f) : hit.delete(f)}), h('span', {}, f.name)))),
+      h('p', {}, 'Applying the change sends ticked features back to Build. You will also need to agree to the plan and tick the release checks again.'),
+      btn('Apply change', () => {
+        if (!has(d.what)) return say('Write what should change first.');
+        const text = d.what.trim() + (has(d.why) ? ' Reason: ' + d.why.trim() : '');
+        hit.forEach(f => { f.stage = 'build'; f.change = [f.change, text].filter(Boolean).join(' Also: '); if (has(d.keep)) f.keep = [f.keep, d.keep.trim()].filter(has).join('; '); });
+        p.changes.unshift({date:new Date().toLocaleDateString(), what:d.what.trim(), why:d.why.trim()});
+        p.draft = {what:'', why:'', keep:''}; p.agreed = false; p.release.fill(false);
+        save(); go('plan'); say('Change applied. Update the plan, then agree to it again.');
+      }, 'go'),
+      p.changes.length > 0 && h('div', {className:'box'}, h('h3', {}, 'Change history'),
+        p.changes.map(c => h('div', {className:'item'}, h('span', {}, `${c.date}: ${c.what}${c.why ? ' (' + c.why + ')' : ''}`))))];
+  }
+};
+const head = (t, lead) => [h('h2', {tabIndex:-1}, t), h('p', {className:'lead'}, lead)];
+const current = p => p.features.find(f => f.id === openId) || p.features.find(f => f.stage !== 'saved') || p.features[0];
+
+function prompt_(p) {
+  const v = (x, hint) => has(x) ? x.trim() : `[${hint}]`;
+  const lines = a => a.filter(x => typeof x === 'string').join('\n');
+  const opt = (label, x) => has(x) && `${label}: ${x.trim()}`;
+  const about = lines([`Project: ${v(p.name, 'project name')}`, `Goal: ${v(p.goal, 'what it does, in one sentence')}`, `Users: ${v(p.who, 'who will use it')}`, opt('Runs on', p.where), opt('Look and feel', p.look), opt('Tools', p.tools)]);
+  const must = 'Must-have features:\n' + (p.features.map((f, i) => `${i + 1}. ${f.name}`).join('\n') || '[add your features]');
+  const f = current(p);
+  if (step === 'understand') return lines([about, '', must, opt('Can wait', p.later), '', 'Check my existing files and tools first. Tell me what is unclear or missing. Do not write code yet.']);
+  if (step === 'plan') return lines([about, '', must, opt('Can wait', p.later), opt('Known risks', p.risks), p.changes[0] && `Latest change: ${p.changes[0].what}`, '',
+    'Write a short plan. Suggest free or low-cost tools, list the risks, and put the features in build order. Explain your choices simply. Do not write code until I agree.']);
+  if (step === 'release') return lines([about, '', 'Check whether this project is ready to release:', ...RELEASE.map(t => '- ' + t), '',
+    'Show proof for each point and list anything you could not check. Rank problems by how serious they are. Do not release anything until I agree.']);
+  if (step === 'change') return lines([about, '', `Change: ${v(p.draft.what, 'what should change')}`, `Reason: ${v(p.draft.why, 'why')}`, `Keep the same: ${v(p.draft.keep, 'what must not change')}`, '',
+    'First check that the working version is saved in Git. Tell me which features, files and tests this affects. Update the plan and wait for me to agree before changing code.']);
+  if (!f) return 'Add a feature first.';
+  const spec = lines([`Project: ${v(p.name, 'project name')}`, opt('Tools', p.tools), `Feature: ${f.name}`, opt('Change to make', f.change), `Done means: ${v(f.done, 'what I should see')}`, `Keep the same: ${v(f.keep, 'what must not change')}`]);
+  return spec + '\n\n' + {
+    build:'Build only this feature. Test normal, wrong and extreme inputs. Show me the results, then stop.',
+    test:'Test this feature with normal, wrong and extreme inputs. Run the older tests too. Show me the real results, including failures. Do not fix anything yet.',
+    fix:`Problem: ${v(f.fail, 'what went wrong')}\n\nFind the real cause and fix it. Add a test for it, then run the new and old tests again. Show me the results.`,
+    review:'Review this feature for bugs, security problems and unnecessary code. Fix serious problems and run all tests again. If they pass, commit it to Git with a clear message.',
+    saved:'This feature is saved. Summarise what was built, how it was tested and any known limits.'
+  }[f.stage];
+}
+
+function refresh() { // everything around the form, so typing never loses focus
+  const p = P();
+  $('pick').replaceChildren(...projects.map((x, i) => h('option', {value:i, selected:i === cur}, x.name.trim() || 'Untitled project')));
+  $('nav').replaceChildren(...Object.entries(STEPS).map(([k, [t, done]], i) => {
+    const ok = done?.(p) === true;
+    return h('button', {onclick:() => go(k), 'aria-label':t + (ok ? ', done' : ''), ...(k === step && {'aria-current':'step'})}, h('span', {className:'dot' + (ok ? ' ok' : '')}, ok ? '\u2713' : done ? i + 1 : '\u21bb'), t);
+  }));
+  $('out').value = prompt_(p);
+}
+function render(focus) {
+  say('');
+  $('main').replaceChildren(...views[step](P()).flat(Infinity).filter(Boolean));
+  refresh();
+  if (focus) { $('main').querySelector('h2').focus({preventScroll:true}); scrollTo(0, 0); }
+}
+
+$('pick').onchange = e => { cur = +e.target.value; openId = ''; save(); render(); };
+$('new').onclick = () => { projects.push(clean()); cur = projects.length - 1; openId = ''; save(); go('understand'); };
+$('del').onclick = () => {
+  if (!confirm(`Delete "${P().name.trim() || 'Untitled project'}"? This cannot be undone.`)) return;
+  projects.splice(cur, 1); if (!projects.length) projects = [clean()];
+  cur = 0; openId = ''; save(); go('understand');
+};
+$('backup').onclick = () => {
+  const a = h('a', {href:URL.createObjectURL(new Blob([JSON.stringify({projects}, null, 2)], {type:'application/json'})), download:'project-builder-backup.json'});
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); say('Backup downloaded.');
+};
+$('restore').onclick = () => $('file').click();
+$('more').onclick = e => { if (e.target.tagName === 'BUTTON') $('more').open = false; };
+$('file').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const s = JSON.parse(await file.text());
+    if (!Array.isArray(s?.projects) || !s.projects.length) throw 0;
+    cur = projects.length; projects.push(...s.projects.map(clean)); openId = ''; save(); go('understand');
+    say(`Restored ${s.projects.length} project(s). Your other projects are still here.`);
+  } catch { say('That file is not a Project Builder backup.'); }
+  e.target.value = '';
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('out').value); say('Copied. Paste it into your AI coder.'); }
+  catch { $('out').select(); say('Press Ctrl+C to copy the selected text.'); }
+};
+render();
+</script>
+</body>
+</html>
