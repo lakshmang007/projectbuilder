@@ -39,4 +39,4 @@ There are no automated tests yet. After a change, go through all five steps once
 
 ## Licence
 
-This project has no licence yet, so all rights are reserved by its author.
+[MIT](LICENSE). You can use, change and share it if you keep the copyright notice.
