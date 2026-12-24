@@ -1,321 +1,617 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>Project Builder</title>
+<link id="icon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='10' fill='%231c7a55'/><path d='M9 16.5l5 5 9-11' fill='none' stroke='white' stroke-width='3.5'/></svg>">
 <style>
-:root{color-scheme:light;--ink:#1d2b26;--soft:#5d6b65;--line:#dde5e1;--green:#1c7a55;--tint:#edf7f2;--red:#b3402a}
-*{box-sizing:border-box}
-body{margin:0;overflow-wrap:anywhere;background:#fff;color:var(--ink);font:17px/1.55 "Segoe UI",system-ui,sans-serif}
-header,.wrap{max-width:720px;margin:0 auto;padding:0 20px}
-header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:22px;padding-bottom:18px}
-header h1{font-size:20px;margin:0 auto 0 0}
-.wrap{padding-bottom:90px}
-nav{display:grid;grid-template-columns:repeat(5,1fr);background:var(--tint);border-radius:16px;padding:6px;margin-bottom:36px}
-nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;font-size:14px;color:var(--soft);border-radius:12px}
-nav button[aria-current]{background:#fff;color:var(--ink)}
-.dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1.5px solid var(--line);font-size:14px}
-nav [aria-current] .dot{border-color:var(--green);color:var(--green)}
-nav .dot.ok{background:var(--green);border-color:var(--green);color:#fff}
-h2{font-size:30px;line-height:1.2;margin:0 0 4px}h2:focus{outline:none}
-h3{font-size:18px;margin:0}
-.lead{color:var(--soft);margin:0 0 26px}
-.f{margin:0 0 22px}
-label.f{display:block;font-weight:600}label.f select{margin-top:6px}
-.f label{display:block;font-weight:600;margin-bottom:6px}
+:root{--page:#f5f9f7;--low:#eaf3ee;--ink:#17221d;--soft:#4b5a53;--line:#d3ded8;--edge:#74837b;--green:#1c7a55;--dark:#12593d;--tint:#d3eede;--amber:#fdf0cf;--brown:#6a4500;--red:#a93a24;--side:clamp(16px,4vw,32px);color-scheme:light}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+.box,.list input,#out,.row b,.ctx p{unicode-bidi:plaintext;text-align:start}
+html{scroll-padding:16px 0 120px;scrollbar-gutter:stable}
+body{background:var(--page);color:var(--ink);font:1rem/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow-wrap:anywhere}
+h1,h2,h3,b,button,summary{font-weight:600}h2,h3{line-height:1.25}ol{padding:0;list-style:none}em{font-style:normal}
 input,textarea,select,button{font:inherit;color:inherit}
-input:not([type=checkbox]),textarea,select{width:100%;background:#fff;border:1.5px solid #a9bab2;border-radius:10px;padding:10px 13px}
-textarea{resize:vertical;min-height:76px}
-header select{width:auto;max-width:190px}
-button,summary{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:8px 15px;font-weight:600;cursor:pointer;min-height:42px}
-button:hover,summary:hover{border-color:var(--green)}
-button:disabled{opacity:.45;cursor:not-allowed}
-.go{background:var(--green);border-color:var(--green);color:#fff}
-.bad{color:var(--red)}
-:focus-visible{outline:3px solid #8fcdb2;outline-offset:2px}
-.ex{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:9px;font-size:14px;color:var(--soft)}
-.ex[hidden]{display:none}
-.ex button{background:var(--tint);border-color:transparent;color:#17613f;font-weight:400;padding:5px 12px;min-height:34px;text-align:left}
-.ex button:hover{border-color:var(--green)}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.row>input{flex:1;min-width:0}
-.check{display:flex;gap:11px;align-items:flex-start;padding:7px 0}
-.check input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--green)}
-.check+.f{margin-top:18px}
-.box{border:1.5px solid var(--line);border-radius:14px;padding:20px;margin:0 0 22px}
-.item{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:8px 0}
-.stages{display:flex;flex-wrap:wrap;gap:4px 16px;list-style:none;padding:0;margin:8px 0 20px;color:var(--soft);font-size:15px}
-.stages .now{color:var(--green);font-weight:700;border-bottom:2px solid}
-.stages .now.fix{color:var(--red)}
-details.opt{margin:0 0 22px}details.opt summary{border:0;padding:8px 0;color:var(--green)}details.opt[open] summary{margin-bottom:10px}
-.more{position:relative}.more summary{list-style:none}.more summary::-webkit-details-marker{display:none}
-.more div{position:absolute;right:0;top:48px;z-index:2;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:6px;display:grid;width:150px}
-.more div button{border:0;text-align:left}.more div button:hover{background:var(--tint)}
-aside{background:var(--tint);border-radius:16px;padding:20px;margin-top:34px}
-aside textarea{height:230px;margin:10px 0;border-color:transparent}
-#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);background:var(--ink);color:#fff;border-radius:10px;padding:10px 18px;margin:0}
-#msg:empty{padding:0}
-@media(max-width:520px){header h1{width:100%}nav button{font-size:12px}}
+i{flex:none;display:grid;place-items:center;width:1.5rem;height:1.5rem}svg{width:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:3px solid var(--dark);outline-offset:2px}[tabindex="-1"]:focus{outline:0}
+.wide{max-width:calc(1152px + 2*var(--side));margin:auto;padding:0 var(--side)}
+
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:48px;padding:8px 20px;background:#fff;border:1px solid var(--edge);border-radius:28px;font-weight:600;cursor:pointer}
+.go{background:var(--green);border-color:var(--green);color:#fff;forced-color-adjust:none}
+.text,nav button,#more,#panel button{background:none;border-color:transparent;color:var(--dark)}.text{padding:8px 12px}
+@media(hover:hover){button:hover{background-color:var(--low)}.go:hover{background:var(--dark)}#strip button:hover,.note button:hover{background:#fff8}#undo:hover{background:#fff2}}
+.box,select{width:100%;background:#fff;border:1px solid var(--edge);border-radius:16px;padding:16px}.box{display:block;font-size:1.125rem;line-height:1.45;resize:none;field-sizing:content}
+.box:focus,.list input:focus{outline:2px solid var(--green);outline-offset:-2px}.tall{min-height:6.75rem}
+select{appearance:none;min-height:48px;padding:8px 40px 8px 16px;text-overflow:ellipsis;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' fill='none' stroke='%234b5a53' stroke-width='2'/></svg>") right 16px center no-repeat #fff}
+
+header .wide,h1,#strip,.note,#act,.ex,.bar,.list li,.check,#snack{display:flex;align-items:center;gap:8px}header .wide,.note,#act,.ex,.bar{flex-wrap:wrap}
+header .wide{gap:0 8px;padding-top:4px}h1{gap:12px;font-size:1.125rem;min-height:48px;margin-right:auto}#logo{width:32px}
+#more{max-width:min(60vw,18rem);padding-right:8px;margin-right:-8px;color:var(--ink)}#more span,.row b,.ctx p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav{display:flex;flex-wrap:wrap;justify-content:space-between;order:1;flex:1 0 100%;margin:0 -8px}
+nav button{gap:4px;padding:0 8px;min-width:48px;font-size:.875rem;font-weight:400;color:var(--soft);white-space:nowrap}nav i{width:auto;min-width:.75rem;font-style:normal}nav svg{width:1rem}
+nav .ok i{color:var(--green)}nav button{border-width:6px 0;background-clip:padding-box}nav [aria-current]{color:var(--dark);font-weight:600;background-color:var(--tint)}
+#panel{max-height:calc(100dvh - 72px);inset:56px var(--side) auto auto;width:18rem;padding:8px;border:0;border-radius:16px;box-shadow:0 0 0 1px var(--line),0 12px 32px #0c4a3126}#panel button{width:100%;justify-content:start;border-radius:8px;font-weight:400;color:var(--ink);padding:8px 16px}#panel #del{color:var(--red)}
+#pick{margin-bottom:8px}#kept{padding:8px 16px}
+
+.help,#kept,.row,#paper .help,.tip{color:var(--soft)}small,#kept,.track,.chip,.row,.ex,.tip,#hero li,h3,#paper .help{font-size:.875rem}
+main{display:flex;flex-direction:column;padding-block:8px 128px!important}#work{display:contents}#rest{order:2}#paper{order:3}[data-at=copy] #paper{order:1}
+.note{background:var(--amber);color:var(--brown);border-radius:16px;padding:8px 8px 8px 16px;margin-bottom:12px;min-height:56px}.note p{flex:1 1 10em}.note button{color:inherit}.calm{background:var(--low);color:var(--ink)}#warn{background:#fbe8e3;color:#7a2413}
+#hero{background:var(--low);border-radius:24px;padding:16px 20px 8px;margin:0 0 20px}#hero h2{font-size:1.125rem;margin-bottom:4px}#hero li{display:flex;gap:8px;padding:2px 0}#hero li i{width:1.25rem;height:1.25rem;margin-top:1px;border-radius:50%;background:var(--green);color:#fff;font:600 .75rem/1 system-ui}#hero button{margin:0 -13px}
+.ctx{padding:4px 0 12px}.ctx p{font-weight:600}
+.track{display:flex;gap:4px;margin-top:4px;color:var(--soft);line-height:1.3}.track li{flex:1;border-top:4px solid var(--line);border-radius:2px;padding-top:4px}.track .ok{border-color:#8cc7ab}.track .now{border-color:var(--green);color:var(--ink);font-weight:600}.track .bad{border-color:var(--red);color:var(--red);font-weight:600}
+#strip:empty{display:none}#strip{flex-wrap:wrap;background:var(--tint);color:#0c4a31;border-radius:16px;padding:4px 4px 4px 16px;margin-bottom:16px;min-height:56px}#strip p{flex:1 1 9rem;padding:6px 0;line-height:1.4}#strip button{flex:none;color:inherit}#strip i{display:none}#strip.old{background:var(--amber);color:var(--brown)}
+
+#title{font-size:clamp(1.625rem,1.2rem + 1.7vw,2.25rem);line-height:1.2;letter-spacing:-.01em}#ask>.help{margin-top:4px}#ask>.help+*{margin-top:16px}
+.tip{display:flex;align-items:center;gap:12px;margin-top:8px;min-height:1.5rem}.tip::before{content:"";flex:none;width:64px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--green) var(--p),var(--line) 0)}
+.ex{margin-top:16px;color:var(--soft)}.ex p{flex:1 0 100%}.ex button{font-weight:400;text-align:left;border-radius:12px;padding:8px 16px;background:var(--low);border-color:transparent;color:var(--dark)}.ex button:hover{background:var(--tint)}.ex i{width:1.125rem;height:1.125rem;margin-left:-4px}
+.list{margin-bottom:12px;counter-reset:n}.list li{counter-increment:n;gap:4px;margin-right:-12px}.list li::before{content:counter(n);color:var(--soft);width:1.25rem}.list input{flex:1;min-width:0;min-height:48px;padding:8px 4px;background:none;border:solid var(--edge);border-width:0 0 1px;border-radius:0;text-overflow:ellipsis}.list button{color:var(--soft);padding:0}
+.said{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:8px}.said~.said{-webkit-line-clamp:2}.said+div{margin-top:8px}
+.check{gap:16px;padding:6px 12px;margin:0 -12px;min-height:52px;border-radius:12px;cursor:pointer;line-height:1.35}.check:focus-within{background:var(--tint)}.check input{width:24px;height:24px;flex:none;accent-color:var(--green)}small{display:block;color:var(--soft)}.check:focus-within small{color:#0c4a31}
+h2,.finish p{text-wrap:balance}.finish{text-align:center;background:#fff;border-radius:24px;box-shadow:0 0 0 1px var(--line);padding:24px}.finish>i{width:56px;height:56px;margin:0 auto 12px;padding:12px;border-radius:50%;background:var(--tint);color:var(--green)}.finish svg{stroke-width:3}
+
+#rest{margin-top:20px}h3{margin:24px 0 4px;color:var(--soft)}summary{padding:12px 0;cursor:pointer}
+.row{position:relative;display:flex;align-items:center;justify-content:start;gap:16px;width:calc(100% + 24px);min-height:56px;margin:0 -12px;padding:8px 12px;border:0;border-radius:12px;background:none;font-weight:400;text-align:left;line-height:1.35}.row span{flex:1;min-width:0}.row b{display:block;font-size:1rem;font-weight:400;color:var(--ink)}.row em{color:var(--dark);font-weight:600}.row .opt{color:var(--soft);font-weight:400}
+.row+.row::before{content:"";position:absolute;inset:0 12px auto 52px;border-top:1px solid var(--line)}.here{background:var(--low)}.here b{font-weight:600}.add{color:var(--dark);font-size:1rem;font-weight:600}
+.dot{border-radius:50%;background:radial-gradient(closest-side,var(--page) 80%,#0000 84%),conic-gradient(var(--green) var(--p,0%),#a9b8b0 0)}.dot.ok{background:var(--tint);color:var(--dark);padding:4px}.dot.bad{background:#fbe8e3;color:var(--red);padding:4px}.dot svg{stroke-width:3}
+
+#dock{position:fixed;z-index:3;inset:auto 0 0;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 0 0 1px var(--line),0 -8px 24px #0c4a3114;padding:12px var(--side) max(12px,env(safe-area-inset-bottom))}
+#act button{flex:1 1 auto;min-height:56px;padding:8px 16px}
+#snack{position:absolute;inset:auto var(--side) calc(100% + 8px);justify-content:space-between;background:var(--ink);color:#fff;border-radius:16px;padding:4px 4px 4px 16px;min-height:56px;pointer-events:none}#undo{background:none;border-color:transparent;color:#a8e6c6;pointer-events:auto}
+#snack.quiet{clip-path:inset(50%)}
+
+#paper{background:#fff;border-radius:24px;box-shadow:0 0 0 1px var(--line),0 8px 24px #0c4a310d;padding:8px 20px 20px;margin-top:24px}.bar{min-height:56px;flex:none}.bar h2{font-size:1.125rem}#spare{margin:0 -12px 0 auto}
+.chip{font-weight:600;padding:2px 10px;border-radius:12px;background:var(--tint);color:var(--dark)}.chip.old{background:var(--amber);color:var(--brown)}
+#out{display:block;white-space:pre-wrap;color:var(--soft)}#out b{font-weight:400;color:var(--ink)}mark{background:var(--amber);color:var(--brown);border-radius:6px;padding:1px 4px}#out .now{padding:1px 4px;border-radius:4px;outline:2px solid var(--green);outline-offset:1px}#paper .help{margin-top:16px}
+
+@media(max-width:37.49em){body:not(.new) h1 span{position:absolute;clip-path:inset(50%)}#spare i{display:none}}
+@media(max-width:22.4em){nav{margin:0 -6px}nav button{padding:0 3px}nav #n-change i{display:none}}
+@media(min-width:37.5em){#act button{flex:0 1 auto;padding:8px 32px}
+nav{justify-content:start;gap:4px}nav button{gap:8px;padding:0 16px 0 8px}nav i{width:1.5rem;height:1.5rem;border-radius:50%;box-shadow:inset 0 0 0 1px var(--edge);font-size:.75rem}nav .ok i,nav [aria-current] i{box-shadow:none;background:var(--tint)}nav [aria-current] i{background:var(--green);color:#fff}
+#hero ol{display:grid;grid:auto/repeat(3,1fr);gap:16px}#hero li{gap:12px}}
+@media(min-width:66em){header .wide{padding-block:12px}nav{order:0;flex:0 1 auto;margin:0 auto 0 24px}h1{margin:0}#panel{inset:64px max(var(--side),calc(50vw - 576px)) auto auto}}
+@media(min-width:52.5em){nav #n-change{margin-left:12px}
+main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(320px,1fr);gap:0 clamp(24px,5vw,56px);align-items:start;padding-block:16px 48px!important}#work{display:block}
+.ctx{display:flex;flex-wrap:wrap;align-items:last baseline;gap:8px 24px}.ctx p{flex:0 1 auto}.track{flex:1 0 18rem;margin:0}
+#paper{position:sticky;top:24px;margin:0;padding:8px 24px 24px;max-height:calc(100vh - 104px);display:flex;flex-direction:column}#out{overflow:auto;margin:0 -8px;padding:4px 8px}
+#dock{position:sticky;background:linear-gradient(#f5f9f700,var(--page) 24px);border-radius:0;box-shadow:none;padding:24px 0 16px}
+#snack{position:fixed;inset:auto max(var(--side),calc(50vw - 576px)) 24px auto;width:min(28rem,40vw)}}
+@media(max-height:27.5em){#dock{position:static}#snack{position:fixed;z-index:3;inset:8px var(--side) auto}main{padding-bottom:24px!important}}
+@media(max-width:52.49em) and (min-height:27.51em){html:has(#snack:not(.quiet)){scroll-padding-bottom:184px}}
+@media(max-width:22.4em) and (min-height:27.51em){html{scroll-padding-bottom:164px}html:has(#snack:not(.quiet)){scroll-padding-bottom:228px}}
+@media print{#dock{display:none}#paper{display:block;position:static;max-height:none}#out{overflow:visible}}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .15s}.go:active{transform:scale(.98)}.tip::before{transition:background .3s}#ask,#snack:not(.quiet){animation:in .2s ease-out}@keyframes in{from{opacity:.2;transform:translateY(8px)}}}
+@media(forced-colors:active){nav button{border:0}nav [aria-current],.here{border-bottom:3px solid Highlight}#snack,#paper,.finish,#panel,.dot{border:1px solid}.track .now,.track .bad{border-color:Highlight}.go{background:Highlight;color:HighlightText;border-color:Highlight}}
 </style>
 </head>
 <body>
-<header>
-  <h1>Project Builder</h1>
-  <select id="pick" aria-label="Current project"></select>
-  <button id="new">New</button>
-  <details class="more" id="more"><summary>More</summary><div>
+<header><div class="wide">
+  <h1><img id="logo" alt=""><span>Project Builder</span></h1>
+  <nav id="nav" aria-label="Steps"></nav>
+  <button id="more" popovertarget="panel"></button>
+  <div id="panel" popover>
+    <select id="pick" aria-label="Switch project"></select>
+    <button id="new">New project</button>
     <button id="backup">Back up</button>
-    <button id="restore">Restore</button>
-    <button id="del" class="bad">Delete project</button>
-  </div></details>
+    <button id="restore">Open a backup</button>
+    <button id="del">Delete this project</button>
+    <p id="kept"></p>
+  </div>
   <input id="file" type="file" accept=".json" hidden>
-</header>
-<div class="wrap">
-  <nav id="nav" aria-label="Workflow steps"></nav>
-  <main id="main"></main>
-  <aside>
-    <h3>Your prompt</h3>
-    <textarea id="out" readonly aria-label="Generated prompt"></textarea>
-    <button id="copy" class="go">Copy prompt</button>
+</div></header>
+<main id="main" class="wide">
+  <div id="work">
+    <div id="warn" class="note" role="alert" hidden><p>This browser is not saving your work. Back up before you close this page.</p><button id="rescue">Back up now</button></div>
+    <div id="top"></div>
+    <div id="strip"></div>
+    <div id="ask"></div>
+    <div id="dock">
+      <div id="act" role="group" aria-labelledby="title"></div>
+      <div id="snack" class="quiet"><p id="msg" role="status"></p><button id="undo" hidden>Undo</button></div>
+    </div>
+    <div id="rest"></div>
+  </div>
+  <aside id="paper" aria-labelledby="ptitle">
+    <div class="bar"><h2 id="ptitle"></h2><span id="state"></span><span id="spare"></span></div>
+    <output id="out" aria-live="off" aria-labelledby="ptitle"></output>
+    <p id="hint" class="help">It writes itself while you answer. Yellow parts are still empty.</p>
   </aside>
-</div>
-<p id="msg" role="status"></p>
+</main>
 <script>
-const KEY = 'project-builder-v1', $ = id => document.getElementById(id);
-const STAGES = {build:'Build', test:'Test', fix:'Fix', review:'Review', saved:'Saved'};
-const TESTS = {normal:'Normal input works', wrong:'Wrong input shows a clear message', extreme:'Extreme input does not break it', old:'Older features still work'};
+const KEY = 'project-builder-v1', PLACE = KEY + '-place', $ = id => document.getElementById(id);
+
+/* ---------- Words and examples ---------- */
+const STAGES = {build:'Build', test:'Test', fix:'Fix', review:'Review', saved:'Done'};
+const TESTS = {normal:'Normal use works', wrong:'A mistake shows a clear message', extreme:'Too much does not break it', old:'Older features still work'};
+const TEST_HELP = {normal:'Use it the usual way.', wrong:'Leave a box empty, or type letters for a number.', extreme:'Type 999999999, or paste a very long text.', old:'Use each one once.',
+  first:'None yet. Close the app, then open it again.'};
 const RELEASE = ['Every must-have feature works','All tests pass, on more than one device','No passwords or keys in the code','Users agree to data use and can delete it','Licences and store rules are followed','Setup guide is written, and undo has been tried'];
+const RELEASE_HELP = ['Try each one, one last time.','Try a phone and a laptop, or borrow a friend’s.','A key is a secret code for a service. Ask your AI to look.','If you keep names or photos, ask people first.','A licence says how you may use other people’s work.','Write how to start the app. Go back to an older copy once.'];
 const TEXT = ['name','goal','who','where','look','later','tools','risks'];
-// Example library: click one to fill an empty field.
+// Tap one to fill an empty box. ___ is a place to type over.
 const EXAMPLES = {
   name:['Water Reminder','Pocket Money Tracker','Class Notes'],
   goal:['Reminds you to drink water during the day','Shows where your money goes each month','Keeps all class notes in one place'],
   who:['Busy students','Families','Me and my friends'],
-  where:['Android phones','Any web browser','Windows laptops'],
+  where:['Any web browser','Android phones','Windows laptops'],
   feature:['Add an item','See a list','Search','Daily reminder','Sign in'],
-  later:['Dark mode','More languages','Sharing with friends'],
   look:['Clean and simple, white and green','Bright and playful','Calm, with large text'],
-  tools:['Not sure, please suggest free tools','One simple web page','Kotlin Android app'],
+  later:['Dark mode','More languages','Sharing with friends'],
   risks:['I am new to coding','It must work without internet','It stores personal data'],
-  done:['I add an item and it appears in the list','The list is still there after I reopen the app','I get a reminder at the time I chose'],
-  keep:['The home screen','Saved data','Everything that already works'],
-  fail:['Nothing happens when I tap the button','The app closes by itself','My saved items disappear'],
+  tools:['One simple web page','A Python program','Kotlin Android app'],
+  keep:['Everything that already works','Saved data','The home screen'],
+  fail:['I press ___ and nothing happens.','The app closes when I ___.','I see ___, but I wanted ___.'],
   what:['Change the main colour to blue','Let people use it without signing in','Add a search box'],
-  why:['It is easier to use','Friends who tried it asked for it','It costs less']
+  why:['It is easier to use','Friends asked for it','It costs less']
 };
-const str = x => typeof x === 'string' ? x : '';
-const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+// "How will you know it works?" helps the AI most. A full answer for each example feature,
+// a sentence to start from for any other (by its first word), and lines that fit everything.
+const DONE = {__proto__:null, 'Add an item':'I type Milk, press Add, and see Milk at the top of the list.', 'See a list':'I open the app and see all my items, newest first. With no items I see "Nothing here yet".', 'Search':'I type mi and see only Milk and Mint. If nothing matches, I see "Nothing found".', 'Daily reminder':'I choose 9:00 and get a reminder at 9:00 every day.', 'Sign in':'I sign in and see my home screen. If the password is wrong, I see "Try again".'};
+const FRAMES = [[/^(add|write|save|create|make|new|log)\b/i, 'I type ___, press Add, and see ___ in the list.'], [/^(see|show|view|list|open|read)\b/i, 'I open the app and see ___.'], [/^(search|find|filter)\b/i, 'I type ___ and see only ___.'], [/^sort\b/i, 'I press Sort and see ___ first.'],
+  [/^(count|track)\b/i, 'I press ___ and the number goes from ___ to ___.'], [/remind|alert/i, 'At ___ I get a message that says ___.'], [/^/, 'I press ___ and see ___.']];
+const LINES = [['If it is empty','If I leave it empty, I see "Type something first".'], ['If there is a lot','With 100 things in it, it still works.'], ['After I close it','After I close the app and open it, my work is still there.']];
+const FIRST_KEEP = 'Nothing yet, this is my first feature';
+// The questions, and a little help for each.
+const ASK = {name:['What is your app called?','A short name is fine. You can change it later.'], goal:['What does it do?','One sentence is enough.'], who:['Who will use it?','Think of one person you know.'], features:['What must it do?','Add one thing at a time. Two or three is a good start.'],
+  where:['Where will it run?','You can skip this one.'], look:['How should it look?','You can skip this one.'], later:['What can wait until later?','Good ideas that are not needed yet. You can skip this one.'], risks:['What could go wrong?','Your AI can plan for it. You can skip this one.'],
+  tools:['Which tools did it choose?','Tools are what your app is made with. Look in the plan your AI wrote, or ask it for their names.'], agree:['Do you agree with the plan?','Not clear? Ask your AI to explain it in simple words, or to change it.'],
+  done:['How will you know it works?','Write what you do, then what you see. This helps your AI most.'], keep:['What must stay the same?','Things that work now, and must still work after this.'], fail:['What went wrong?','Problems are normal. Write what you did and what you saw.'],
+  what:['What should change?','One change at a time works best.'], why:['Why?','A short reason helps your AI choose well.']};
+// For each step, or stage of Build: the words for copying, then for coming back.
+const PASTE = 'Copy the prompt and paste it into your AI coder';
+const TALK = {
+  understand:['Show your idea to your AI', PASTE + ', the app that writes your code. No AI coder yet? Any AI chat that can write code will do.', 'What did your AI say?', 'Answer its questions there. If your idea changes, change your answers here too. No AI coder yet? Any AI chat that can write code will do.'],
+  plan:['Ask your AI for a plan', PASTE + '. It plans first and writes no code yet.'],
+  build:['Ask your AI to build it', PASTE + '.', 'Does it run?', 'Wait until your AI has finished. Then open your app and look.'],
+  test:['Ask your AI to test it', PASTE + '. While it works, you test it too.', 'Now try it yourself', 'Tick only what you have seen working.'],
+  fix:['Ask your AI to fix it', PASTE + '.', 'Did your AI fix it?', 'Then you test all four things again, because a fix can break something else.'],
+  review:['Ask your AI to check it', PASTE + '. It looks for mistakes, then keeps a safe copy in Git.', 'Is it checked and saved?', 'Git keeps old copies of your code, like save points in a game. No Git yet? Ask your AI to set it up.'],
+  release:['Ask your AI to check it all', PASTE + '. It must show proof for 6 things.', 'What did your AI show you?', 'Tick only what your AI has shown you, or what you have seen.'],
+  change:['Ask your AI what this will change', PASTE + '. It names the features that will change.', 'Which features will change?', 'Tick the ones your AI named. They go back to Build.']
+};
+const SAMPLE = {...Object.fromEntries(TEXT.map(k => [k, EXAMPLES[k][0]])), name:'Water Reminder (example)', agreed:true, features:[
+  {name:'Count my glasses', stage:'saved', done:'I press "Add a glass" and the number goes from 3 to 4. After I close the page and open it, it still says 4.', keep:FIRST_KEEP, tests:{normal:true, wrong:true, extreme:true, old:true}},
+  {name:'Set a daily goal', stage:'test', done:'I type 8 and see "4 of 8 glasses". If I leave it empty or type abc, I see "Type a number from 1 to 20".', keep:'The glass count', tests:{normal:true, wrong:true}},
+  {name:'Remind me', done:DONE['Daily reminder'], keep:'The glass count and the daily goal'}]};
+
+/* ---------- Engine: data, saving, two tabs, undo and prompts. Nothing here draws the page. ---------- */
+const str = x => typeof x === 'string' ? x : '', has = s => s.trim() !== '', same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const norm = s => s.trim().toLowerCase().replace(/\s+/g, ' '), short = s => [...s].length > 40 ? [...s].slice(0, 39).join('').trim() + '\u2026' : s;
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // Restored files are untrusted, so every project is rebuilt from known fields.
-function clean(p) {
+// Only our own saved copy keeps its ids. That is how two open tabs recognise the same project.
+function clean(p, own) {
   p = p && typeof p === 'object' ? p : {};
-  const o = {id:id(), agreed:p.agreed === true};
+  const idOf = x => own && /^\w{6,40}$/.test(str(x?.id)) ? x.id : newId();
+  const o = {id:idOf(p), agreed:p.agreed === true};
   TEXT.forEach(k => o[k] = str(p[k]));
   o.release = RELEASE.map((_, i) => p.release?.[i] === true);
-  o.draft = {what:str(p.draft?.what), why:str(p.draft?.why), keep:str(p.draft?.keep)};
+  o.draft = Object.fromEntries(['what', 'why', 'keep', 'feature'].map(k => [k, str(p.draft?.[k])])); // feature: typed but not added yet
   o.features = (Array.isArray(p.features) ? p.features : []).map(f => ({
-    id:id(), name:str(f?.name), done:str(f?.done), keep:str(f?.keep), fail:str(f?.fail), change:str(f?.change),
+    id:idOf(f), name:str(f?.name).trim() || 'Untitled feature', done:str(f?.done), keep:str(f?.keep), fail:str(f?.fail), change:str(f?.change),
     stage:Object.hasOwn(STAGES, str(f?.stage)) ? f.stage : 'build',
     tests:Object.fromEntries(Object.keys(TESTS).map(k => [k, f?.tests?.[k] === true]))}));
   o.changes = (Array.isArray(p.changes) ? p.changes : []).map(c => ({date:str(c?.date), what:str(c?.what), why:str(c?.why)}));
   return o;
 }
-let projects = [], cur = 0, step = 'understand', openId = '', canSave = true;
-try {
-  const s = JSON.parse(localStorage.getItem(KEY));
-  if (Array.isArray(s?.projects)) { projects = s.projects.map(clean); cur = projects[s.cur] ? s.cur : 0; }
-} catch { canSave = false; }
-if (!projects.length) projects = [clean()];
-const P = () => projects[cur];
-let timer;
-const say = t => { $('msg').textContent = t; clearTimeout(timer); if (t) timer = setTimeout(() => $('msg').textContent = '', 6000); };
-function save() {
-  if (!canSave) return say('Not saving in this browser. Use Back up to keep your work.');
-  try { localStorage.setItem(KEY, JSON.stringify({projects, cur})); }
-  catch { say('Could not save in this browser. Use Back up to keep your work.'); }
-}
+const bare = p => ({...p, id:0, features:p.features.map(f => ({...f, id:0}))}), isBlank = p => same(bare(p), bare(clean()));
 
-function h(tag, props, ...kids) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props || {})) k in e ? e[k] = v : e.setAttribute(k, v);
-  e.append(...kids.flat(Infinity).filter(k => k != null && k !== false));
-  return e;
-}
-const changed = () => { save(); refresh(); };
-const examples = (list, pick) => h('div', {className:'ex', role:'group', 'aria-label':'Examples'}, 'Try:', list.map(t => h('button', {type:'button', onclick:() => pick(t)}, t)));
-function field(label, o, k, area) {
-  const e = h(area ? 'textarea' : 'input', {id:'f-' + k, value:o[k], oninput:() => { o[k] = e.value; ex.hidden = has(e.value); changed(); }});
-  const ex = examples(EXAMPLES[k], t => { e.value = t; e.oninput(); e.focus(); });
-  ex.hidden = has(o[k]);
-  return h('div', {className:'f'}, h('label', {htmlFor:e.id}, label), e, ex);
-}
-const check = (label, o, k, after) => h('label', {className:'check'},
-  h('input', {type:'checkbox', checked:o[k], onchange:e => { o[k] = e.target.checked; changed(); after?.(); }}), h('span', {}, label));
-const btn = (label, onclick, className = '', disabled = false) => h('button', {onclick, className, disabled}, label);
-const go = s => { step = s; render(true); };
-const has = s => s.trim() !== '';
-
+const unsure = p => /^not sure/i.test(p.tools.trim()); // the example that asks the AI to choose; the choice itself must follow
 const STEPS = {
   understand:['Idea', p => has(p.name) && has(p.goal) && has(p.who) && p.features.length > 0],
-  plan:['Plan', p => has(p.tools) && p.agreed],
+  plan:['Plan', p => has(p.tools) && !unsure(p) && p.agreed],
   loop:['Build', p => p.features.length > 0 && p.features.every(f => f.stage === 'saved')],
-  release:['Release', p => p.release.every(Boolean) && STEPS.loop[1](p)],
+  release:['Share', p => p.release.every(Boolean) && STEPS.loop[1](p)],
   change:['Change', null]
 };
-
-const views = {
-  understand(p) {
-    const add = h('input', {'aria-label':'New must-have feature'});
-    const addFeature = t => { p.features.push(clean({features:[{name:t.trim()}]}).features[0]); save(); render(); document.querySelector('form input').focus(); };
-    return [head('What do you want to build?', 'Use simple words, or tap an example.'),
-      field('Project name', p, 'name'),
-      field('What does it do?', p, 'goal'),
-      field('Who will use it?', p, 'who'),
-      h('div', {className:'box'}, h('h3', {}, 'Must-have features'),
-        p.features.map(f => h('div', {className:'item'}, h('span', {}, f.name),
-          btn('Remove', () => { if (confirm(`Remove "${f.name}" and its test notes?`)) { p.features = p.features.filter(x => x !== f); save(); render(); } }))),
-        h('form', {className:'row', style:'margin-top:14px', onsubmit:e => { e.preventDefault(); has(add.value) ? addFeature(add.value) : add.focus(); }}, add, h('button', {}, 'Add')),
-        examples(EXAMPLES.feature.filter(t => !p.features.some(f => f.name === t)), addFeature)),
-      h('details', {className:'opt', open:has(p.where + p.later + p.look)}, h('summary', {}, 'More details (optional)'),
-        field('Where will it run?', p, 'where'), field('What can wait until later?', p, 'later'), field('Look and feel', p, 'look')),
-      btn('Next: Plan', () => go('plan'), 'go')];
-  },
-  plan(p) {
-    return [head('Make a plan', 'Copy the prompt below to your AI coder. Then note its choices here.'),
-      field('Tools and technology', p, 'tools', true),
-      field('Risks', p, 'risks', true),
-      check('I have read the plan and agree to it', p, 'agreed'),
-      h('p', {}, btn('Next: Build', () => go('loop'), 'go'))];
-  },
-  loop(p) {
-    if (!p.features.length) return [head('Build one thing at a time', 'You have no features yet. Add at least one to start.'), btn('Add features', () => go('understand'), 'go')];
-    const f = current(p);
-    const move = s => { f.stage = s; if (s === 'test') Object.keys(TESTS).forEach(k => f.tests[k] = false);
-      if (s === 'saved') f.change = f.fail = openId = ''; save(); render(true);
-      if (s === 'saved') say(current(p).stage === 'saved' ? 'Saved. All features are done.' : `Saved. Next: ${current(p).name.slice(0, 60)}`); };
-    const pass = btn('Pass: go to review', () => move('review'), 'go', !Object.values(f.tests).every(Boolean));
-    const fail = btn('Fail: fix it', () => move('fix'), 'bad');
-    const next = p.features.find(x => x.stage !== 'saved');
-    const act = {
-      build:[h('p', {}, 'Copy the prompt and let the AI build this one feature.'), btn('It runs: go to testing', () => move('test'), 'go')],
-      test:[h('p', {}, 'Try each one yourself. Tick only what you have seen working.'),
-        Object.entries(TESTS).map(([k, t]) => check(t, f.tests, k, () => pass.disabled = !Object.values(f.tests).every(Boolean))),
-        field('What went wrong, if anything?', f, 'fail', true), h('div', {className:'row'}, pass, fail)],
-      fix:[field('What went wrong?', f, 'fail', true), btn('Fixed: test again', () => move('test'), 'go')],
-      review:[h('p', {}, 'Ask the AI to review the code and save it to Git.'), btn('Saved to Git', () => move('saved'), 'go')],
-      saved:[h('p', {}, next ? 'This feature is saved. Move on to the next one.' : 'All must-have features are saved.'),
-        next ? btn('Next feature', () => { openId = next.id; render(true); }, 'go') : btn('Next: Release', () => go('release'), 'go')]
-    }[f.stage];
-    return [head('Build one thing at a time', 'Build it, test it, save it. Then start the next.'),
-      h('label', {className:'f'}, 'Feature', h('select', {onchange:e => { openId = e.target.value; render(); }},
-        p.features.map(x => h('option', {value:x.id, selected:x === f}, `${x.name} (${STAGES[x.stage]})`)))),
-      h('div', {className:'box'}, h('h3', {}, f.name),
-        h('ol', {className:'stages'}, Object.entries(STAGES).map(([k, t]) => h('li', k === f.stage ? {className:'now ' + k, 'aria-current':'step'} : {}, t))),
-        f.change && h('p', {}, h('strong', {}, 'Change to make: '), f.change),
-        field('Done means I should see', f, 'done', true),
-        field('What must not change?', f, 'keep', true), act)];
-  },
-  release(p) {
-    const left = p.features.filter(f => f.stage !== 'saved').length;
-    return [head('Ready to share?', 'Give it to a few people first, watch for problems, then to everyone.'),
-      (left > 0 || !p.features.length) && h('p', {}, h('strong', {}, p.features.length ? `Not ready yet: ${left} of ${p.features.length} features not saved.` : 'Not ready yet: no features added.')),
-      h('div', {className:'box'}, RELEASE.map((t, i) => check(t, p.release, i)))];
-  },
-  change(p) {
-    const d = p.draft, hit = new Set();
-    return [head('Change something', 'Save your working version to Git first. Then describe the change.'),
-      field('What should change?', d, 'what', true),
-      field('Why?', d, 'why'),
-      field('What must stay the same?', d, 'keep'),
-      p.features.length > 0 && h('div', {className:'box'}, h('h3', {}, 'Which features does it affect?'),
-        h('p', {}, 'Not sure? Copy the prompt and ask the AI first.'),
-        p.features.map(f => h('label', {className:'check'}, h('input', {type:'checkbox', onchange:e => e.target.checked ? hit.add(f) : hit.delete(f)}), h('span', {}, f.name)))),
-      h('p', {}, 'Applying the change sends ticked features back to Build. You will also need to agree to the plan and tick the release checks again.'),
-      btn('Apply change', () => {
-        if (!has(d.what)) return say('Write what should change first.');
-        const text = d.what.trim() + (has(d.why) ? ' Reason: ' + d.why.trim() : '');
-        hit.forEach(f => { f.stage = 'build'; f.change = [f.change, text].filter(Boolean).join(' Also: '); if (has(d.keep)) f.keep = [f.keep, d.keep.trim()].filter(has).join('; '); });
-        p.changes.unshift({date:new Date().toLocaleDateString(), what:d.what.trim(), why:d.why.trim()});
-        p.draft = {what:'', why:'', keep:''}; p.agreed = false; p.release.fill(false);
-        save(); go('plan'); say('Change applied. Update the plan, then agree to it again.');
-      }, 'go'),
-      p.changes.length > 0 && h('div', {className:'box'}, h('h3', {}, 'Change history'),
-        p.changes.map(c => h('div', {className:'item'}, h('span', {}, `${c.date}: ${c.what}${c.why ? ' (' + c.why + ')' : ''}`))))];
-  }
-};
-const head = (t, lead) => [h('h2', {tabIndex:-1}, t), h('p', {className:'lead'}, lead)];
+let projects = [], cur = 0, step = '', openId = '', canSave = true;
+let seen = null;   // the saved text this tab last read or wrote
+let copied = {};   // {at, text}: the prompt that was copied last, and on which screen
+let backup = '';   // the day of the last backup
+let picked = new Set(); // what a change affects: ids of features, and 'new' if it is something new
+const parse = raw => { const list = JSON.parse(raw)?.projects; return Array.isArray(list) ? list.map(p => clean(p, true)) : []; };
+const P = () => projects[cur];
 const current = p => p.features.find(f => f.id === openId) || p.features.find(f => f.stage !== 'saved') || p.features[0];
+try {
+  seen = localStorage.getItem(KEY);
+  if (seen) { projects = parse(seen); cur = projects[JSON.parse(seen).cur] ? JSON.parse(seen).cur : 0; }
+} catch { canSave = false; }
+if (!projects.length) projects = [clean()];
+// Open where the person stopped, not at the start.
+try { const s = JSON.parse(localStorage.getItem(PLACE)) || {}; step = str(s.step); openId = str(s.openId); backup = str(s.backup); copied = {at:str(s.copied?.at), text:str(s.copied?.text)}; } catch {}
+if (Object.hasOwn(STEPS, location.hash.slice(1))) step = location.hash.slice(1);
+if (!Object.hasOwn(STEPS, step)) step = P().features.some(f => f.stage !== 'build') ? 'loop' : ['understand', 'plan', 'loop'].find(k => !STEPS[k][1](P())) || 'release';
+function remember() { try { const b = str(JSON.parse(localStorage.getItem(PLACE))?.backup); if (b > backup) backup = b; localStorage.setItem(PLACE, JSON.stringify({step, openId, copied, backup})); } catch {} }
 
-function prompt_(p) {
-  const v = (x, hint) => has(x) ? x.trim() : `[${hint}]`;
-  const lines = a => a.filter(x => typeof x === 'string').join('\n');
-  const opt = (label, x) => has(x) && `${label}: ${x.trim()}`;
-  const about = lines([`Project: ${v(p.name, 'project name')}`, `Goal: ${v(p.goal, 'what it does, in one sentence')}`, `Users: ${v(p.who, 'who will use it')}`, opt('Runs on', p.where), opt('Look and feel', p.look), opt('Tools', p.tools)]);
-  const must = 'Must-have features:\n' + (p.features.map((f, i) => `${i + 1}. ${f.name}`).join('\n') || '[add your features]');
-  const f = current(p);
-  if (step === 'understand') return lines([about, '', must, opt('Can wait', p.later), '', 'Check my existing files and tools first. Tell me what is unclear or missing. Do not write code yet.']);
-  if (step === 'plan') return lines([about, '', must, opt('Can wait', p.later), opt('Known risks', p.risks), p.changes[0] && `Latest change: ${p.changes[0].what}`, '',
+// Two tabs can be open at once. Take in what the other tab changed; where both changed the same box, this tab wins.
+function merge(mine, was, theirs) {
+  for (const k in theirs) {
+    const m = mine[k], w = was?.[k], t = theirs[k];
+    if (same(t, w) || same(t, m)) continue;
+    if (k === 'features') { mergeList(m, w || [], t); const ids = l => (l || []).map(f => f.id).sort(); if (!same(ids(m), ids(w)) && !(same(ids(m), ids(t)) && mine.agreed === theirs.agreed && same(mine.release, theirs.release))) reopen(mine); }
+    else if (k === 'changes') mine[k] = [...m.filter(x => !w?.some(y => same(x, y))), ...t];
+    else if (typeof t === 'object') merge(m, w, t);
+    else if (same(m, w)) mine[k] = t;
+  }
+}
+function mergeList(mine, was, theirs) {
+  const find = (list, x) => list.find(y => y.id === x.id);
+  for (const t of theirs) {
+    const m = find(mine, t), w = find(was, t);
+    if (!m) { if (!same(t, w)) mine.push(t); continue; } // new there, or changed there after we removed it
+    // A stage and its test ticks always travel together, so nothing can pass without its tests.
+    const moved = m.stage !== w?.stage ? m : t.stage !== w?.stage ? t : null, keep = moved && {stage:moved.stage, tests:{...moved.tests}};
+    merge(m, w, t); Object.assign(m, keep);
+  }
+  for (const m of [...mine]) { const w = find(was, m); if (w && same(m, w) && !find(theirs, m)) mine.splice(mine.indexOf(m), 1); }
+}
+function pull() { // true if another tab had saved something new
+  const raw = canSave && localStorage.getItem(KEY); if (!raw || raw === seen) return false;
+  const here = P().id, before = JSON.stringify(projects);
+  if (seen === null && projects.every(isBlank)) projects.length = 0; // nothing typed here yet
+  mergeList(projects, seen ? parse(seen) : [], parse(raw)); seen = raw;
+  if (!projects.length) projects.push(clean());
+  cur = Math.max(0, projects.findIndex(p => p.id === here));
+  return before !== JSON.stringify(projects);
+}
+function save() { // true only if the work is really stored
+  let ok = canSave;
+  if (ok) try {
+    if (pull()) setTimeout(redraw);
+    const raw = JSON.stringify({projects, cur}); localStorage.setItem(KEY, raw); seen = raw;
+  } catch { ok = false; }
+  warn(!ok); return ok;
+}
+
+// The plan and the last checks were about the old list of features, so both start again. Returns the way back.
+function reopen(p) {
+  const was = {agreed:p.agreed, release:[...p.release]}, had = copied; p.agreed = false; p.release.fill(false);
+  if (copied.at === `${p.id} plan `) copied = {}; // the AI has to see the new list first
+  return () => { Object.assign(p, was); copied = had; };
+}
+// Each of these saves at once and returns {text, undo}. undo() puts back exactly what the action changed.
+function addFeature(p, name, keep = '') { // also returns f, the new feature; no f means it was already there
+  const twin = p.features.find(f => norm(f.name) === norm(name));
+  if (twin) return {text:`"${short(twin.name)}" is already in your list.`};
+  const f = clean({features:[{name, keep}]}).features[0], agreed = p.agreed, back = reopen(p);
+  p.features.push(f); save();
+  return {f, text:`Added "${short(f.name)}".` + (agreed ? ' Your plan changed, so agree to it again.' : ''), undo:() => { p.features = p.features.filter(x => x !== f); back(); save(); }};
+}
+function removeFeature(p, f) {
+  const i = p.features.indexOf(f), back = reopen(p); p.features.splice(i, 1); picked.delete(f.id); save();
+  return {text:`Removed "${short(f.name)}".`, undo:() => { if (!p.features.some(x => norm(x.name) === norm(f.name))) p.features.splice(i, 0, f); back(); save(); }};
+}
+function renameFeature(p, f, name) { // false if the name is empty or taken; the old one then stays
+  if (!has(name) || p.features.some(x => x !== f && norm(x.name) === norm(name))) return false;
+  f.name = name.trim(); save(); return true;
+}
+function moveFeature(f, to) {
+  const was = {stage:f.stage, tests:{...f.tests}, ...(to === 'saved' && {fail:f.fail, change:f.change})}, open = openId, had = copied;
+  f.stage = to; copied = {};
+  if (to === 'test') Object.keys(TESTS).forEach(k => f.tests[k] = false); // the code changed, so every test starts again
+  if (to === 'saved') f.change = f.fail = openId = ''; else openId = f.id;
+  const ok = save(); remember();
+  return {text:to === 'saved' ? `"${short(f.name)}" is done.` : ok ? `Moved to ${STAGES[to]}.` : '', undo:() => { Object.assign(f, was); openId = open || f.id; copied = had; save(); remember(); }};
+}
+function applyChange(p) { // ticked features go back to Build; 'new' in picked also adds the change as a new feature
+  const d = p.draft, was = {...d}, ids = [...picked], hit = p.features.filter(f => picked.has(f.id)), old = hit.map(f => ({stage:f.stage, change:f.change, keep:f.keep}));
+  if (!hit.length && !picked.has('new')) return {text:'Choose what it affects first.'};
+  const made = picked.has('new') && addFeature(p, d.what, d.keep.trim()); if (made && !made.f) return made;
+  const back = made ? made.undo : reopen(p), text = d.what.trim() + (has(d.why) ? ' Reason: ' + d.why.trim() : '');
+  hit.forEach(f => { f.stage = 'build'; f.change = [f.change, text].filter(Boolean).join(' Also: '); if (has(d.keep)) f.keep = [f.keep === FIRST_KEEP ? '' : f.keep, d.keep.trim()].filter(has).join('; '); });
+  const entry = {date:new Date().toLocaleDateString(), what:d.what.trim(), why:d.why.trim()};
+  p.changes.unshift(entry); p.draft = {what:'', why:'', keep:'', feature:d.feature}; picked.clear(); copied = {}; openId = (hit[0] || made.f).id; save();
+  return {text:made ? `Added "${short(entry.what)}" to your features.` : 'Change started.', undo:() => {
+    hit.forEach((f, i) => Object.assign(f, old[i])); const i = p.changes.findIndex(c => same(c, entry)); if (i >= 0) p.changes.splice(i, 1);
+    p.draft = {...was, feature:p.draft.feature}; picked = new Set(ids); back(); save(); }};
+}
+function openProject(i) { cur = i; openId = ''; copied = {}; picked.clear(); save(); }
+function newProject() { const i = projects.findIndex(isBlank); openProject(i < 0 ? projects.push(clean()) - 1 : i); } // never two empty ones
+function deleteProject() {
+  const i = cur, [gone] = projects.splice(i, 1); if (!projects.length) projects.push(clean()); openProject(0);
+  return {text:`Deleted "${short(gone.name.trim() || 'Untitled project')}".`, undo:() => { projects = projects.filter(p => !isBlank(p)); projects.splice(i, 0, gone); openProject(projects.indexOf(gone)); }};
+}
+function openSample() { const i = projects.findIndex(p => p.name === SAMPLE.name); if (i >= 0) return openProject(i); projects = projects.filter(p => !isBlank(p)); openProject(projects.push(clean(SAMPLE)) - 1); }
+function restore(text) { // returns what to tell the person; throws if this is not one of our files
+  const list = JSON.parse(text)?.projects, found = (Array.isArray(list) ? list : []).map(p => clean(p)).filter(p => !isBlank(p));
+  if (!found.length) throw Error('not a backup');
+  const fresh = found.filter(p => !projects.some(q => same(bare(p), bare(q)))); projects.push(...fresh);
+  openProject(fresh.length ? projects.length - fresh.length : projects.findIndex(q => same(bare(q), bare(found[0]))));
+  return !fresh.length ? 'You already have everything in this backup.' : `${fresh.length} project${fresh.length > 1 ? 's are' : ' is'} back. Your other projects are still here.`;
+}
+
+// The prompt as a list: plain words, and {box, hint, text} for the person's own words. box: where they were typed, if on this screen.
+function message(p) {
+  const b = (box, hint, text) => ({box, hint, text:text.trim()}), opt = (label, box, text) => has(text) && [label + ': ', b(box, '', text)], own = text => ({text});
+  const join = lines => lines.filter(l => l || l === '').flatMap((l, i) => [i ? '\n' : '', l].flat());
+  const about = [['Project: ', b('name', 'project name', p.name)], ['Goal: ', b('goal', 'what it does, in one sentence', p.goal)], ['Users: ', b('who', 'who will use it', p.who)], opt('Runs on', 'where', p.where), opt('Look and feel', 'look', p.look), opt('Tools', 'tools', p.tools)];
+  const must = ['Must-have features:\n', ...(p.features.length ? p.features.flatMap((f, i) => [`${i ? '\n' : ''}${i + 1}. `, own(f.name)]) : [b('features', 'add your features', '')])];
+  if (step === 'understand') return join([...about, '', must, opt('Can wait', 'later', p.later), '', 'Check my existing files and tools first. Tell me what is unclear or missing. Do not write code yet.']);
+  if (step === 'plan') return join([...about, '', must, opt('Can wait', 'later', p.later), opt('Known risks', 'risks', p.risks), p.changes[0] && ['Latest change: ', own(p.changes[0].what)], '',
     'Write a short plan. Suggest free or low-cost tools, list the risks, and put the features in build order. Explain your choices simply. Do not write code until I agree.']);
-  if (step === 'release') return lines([about, '', 'Check whether this project is ready to release:', ...RELEASE.map(t => '- ' + t), '',
+  if (step === 'release') return join([...about, '', 'Check whether this project is ready to release:', ...RELEASE.map(t => '- ' + t), '',
     'Show proof for each point and list anything you could not check. Rank problems by how serious they are. Do not release anything until I agree.']);
-  if (step === 'change') return lines([about, '', `Change: ${v(p.draft.what, 'what should change')}`, `Reason: ${v(p.draft.why, 'why')}`, `Keep the same: ${v(p.draft.keep, 'what must not change')}`, '',
+  if (step === 'change') return join([...about, '', ['Change: ', b('what', 'what should change', p.draft.what)], ['Reason: ', b('why', 'why', p.draft.why)], ['Keep the same: ', b('keep', 'what must not change', p.draft.keep)], '',
     'First check that the working version is saved in Git. Tell me which features, files and tests this affects. Update the plan and wait for me to agree before changing code.']);
-  if (!f) return 'Add a feature first.';
-  const spec = lines([`Project: ${v(p.name, 'project name')}`, opt('Tools', p.tools), `Feature: ${f.name}`, opt('Change to make', f.change), `Done means: ${v(f.done, 'what I should see')}`, `Keep the same: ${v(f.keep, 'what must not change')}`]);
-  return spec + '\n\n' + {
-    build:'Build only this feature. Test normal, wrong and extreme inputs. Show me the results, then stop.',
-    test:'Test this feature with normal, wrong and extreme inputs. Run the older tests too. Show me the real results, including failures. Do not fix anything yet.',
-    fix:`Problem: ${v(f.fail, 'what went wrong')}\n\nFind the real cause and fix it. Add a test for it, then run the new and old tests again. Show me the results.`,
-    review:'Review this feature for bugs, security problems and unnecessary code. Fix serious problems and run all tests again. If they pass, commit it to Git with a clear message.',
-    saved:'This feature is saved. Summarise what was built, how it was tested and any known limits.'
-  }[f.stage];
+  const f = current(p); if (!f) return ['Add a feature first.'];
+  return join([about[0], opt('Tools', 'tools', p.tools), ['Feature: ', own(f.name)], opt('Change to make', 'change', f.change), ['Done means: ', b('done', 'what I should see', f.done)], ['Keep the same: ', b('keep', 'what must not change', f.keep)], '', ...{
+    build:['Build only this feature. Test normal, wrong and extreme inputs. Show me the results, then stop.'],
+    test:['Test this feature with normal, wrong and extreme inputs. Run the older tests too. Show me the real results, including failures. Do not fix anything yet.'],
+    fix:[['Problem: ', b('fail', 'what went wrong', f.fail)], '', 'Find the real cause and fix it. Add a test for it, then run the new and old tests again. Show me the results.'],
+    review:['Review this feature for bugs, security problems and unnecessary code. Fix serious problems and run all tests again. If they pass, commit it to Git with a clear message.'],
+    saved:['This feature is saved. Summarise what was built, how it was tested and any known limits.']
+  }[f.stage]]);
+}
+let gaps = []; // the boxes the last prompt still needed. GAP is a place in an example that the person types over
+const GAP = '___', wordsOf = m => m.map(x => typeof x === 'string' ? x : x.text || (x.hint ? `[${x.hint}]` : '')).join('');
+function prompt_(p) {
+  const m = message(p); gaps = step === 'loop' && !current(p) ? ['features'] : m.filter(x => x.box && (!x.text || x.text.includes(GAP))).map(x => x.box);
+  return wordsOf(m);
+}
+const wasCopied = p => copied.at === here(p);
+const here = p => [p.id, step, step === 'loop' && current(p) ? current(p).id + ' ' + current(p).stage : ''].join(' ');
+
+/* ---------- Screens: one thing at a time ---------- */
+// at.k is the part that is open: a question from ASK, 'copy' (copy the prompt), 'tell' (what happened?) or 'need' (something else comes first).
+let timer, refused, typing, at = {}; // refused: the browser did not let us copy. typing: Enter was pressed in a box, so the next box follows at once
+const ICONS = {tick:'M6 12.5l4 4 8-9', copy:'M9 9h11v11H9zM15 5V4H4v11h1', down:'M6 9l6 6 6-6', plus:'M12 5v14M5 12h14', x:'M7 7l10 10M17 7L7 17', loop:'M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5', bad:'M12 5v9M12 18.5v.5'};
+const touch = matchMedia('(pointer:coarse)').matches, grows = CSS.supports('field-sizing', 'content');
+const flat = (...kids) => kids.flat(9).filter(Boolean), fill = (id, ...kids) => $(id).replaceChildren(...flat(kids));
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag); for (const k in props) k in e ? e[k] = props[k] : e.setAttribute(k, props[k]);
+  e.append(...flat(kids)); return e;
+}
+const btn = (label, onclick, look = '', more) => h('button', {type:'button', onclick, class:look, ...more}, label);
+const icon = (name, look = '', more) => h('i', {class:look, 'aria-hidden':'true', innerHTML:name && `<svg viewBox="0 0 24 24"><path d="${ICONS[name]}"/></svg>`, ...more});
+const green = () => document.querySelector('.go');
+function hold(draw) { // buttons are drawn again and again; whoever had the focus keeps it
+  const a = document.activeElement, i = a.selectionStart; draw(); if (a.isConnected) return;
+  const e = a.id && $(a.id) || green(); e.focus({preventScroll:true}); if (i != null && e.setSelectionRange) e.setSelectionRange(i, i);
 }
 
-function refresh() { // everything around the form, so typing never loses focus
-  const p = P();
-  $('pick').replaceChildren(...projects.map((x, i) => h('option', {value:i, selected:i === cur}, x.name.trim() || 'Untitled project')));
-  $('nav').replaceChildren(...Object.entries(STEPS).map(([k, [t, done]], i) => {
-    const ok = done?.(p) === true;
-    return h('button', {onclick:() => go(k), 'aria-label':t + (ok ? ', done' : ''), ...(k === step && {'aria-current':'step'})}, h('span', {className:'dot' + (ok ? ' ok' : '')}, ok ? '\u2713' : done ? i + 1 : '\u21bb'), t);
-  }));
-  $('out').value = prompt_(p);
+// A message with Undo stays until the person goes on. quiet: only for screen readers, when the page already shows it.
+function say(text, undo, quiet) {
+  fill('msg', text); $('snack').className = quiet || !text ? 'quiet' : ''; clearTimeout(timer); $('undo').hidden = !undo;
+  $('undo').onclick = () => { undo(); say('Undone.'); $('title').focus({preventScroll:true}); };
+  if (text && !undo) timer = setTimeout(say, 6000, '');
 }
-function render(focus) {
-  say('');
-  $('main').replaceChildren(...views[step](P()).flat(Infinity).filter(Boolean));
-  refresh();
-  if (focus) { $('main').querySelector('h2').focus({preventScroll:true}); scrollTo(0, 0); }
+const told = (r, back) => say(r.text, r.undo && (() => { r.undo(); back(); })), again = () => render(true);
+const warn = on => $('warn').hidden = !on;
+function late() { // a feature that is typed but not added: add it, never lose it
+  const d = P().draft, r = at.k === 'features' && at.here === here(P()) && has(d.feature) && addFeature(P(), d.feature); if (r) { d.feature = ''; save(); } return r;
+}
+function go(s) {
+  const r = s !== step && late(); step = s; at = {}; location.hash = s; // so Back goes back one step
+  remember(); say(''); render(true); if (r) told(r, render);
 }
 
-$('pick').onchange = e => { cur = +e.target.value; openId = ''; save(); render(); };
-$('new').onclick = () => { projects.push(clean()); cur = projects.length - 1; openId = ''; save(); go('understand'); };
-$('del').onclick = () => {
-  if (!confirm(`Delete "${P().name.trim() || 'Untitled project'}"? This cannot be undone.`)) return;
-  projects.splice(cur, 1); if (!projects.length) projects = [clean()];
-  cur = 0; openId = ''; save(); go('understand');
-};
-$('backup').onclick = () => {
-  const a = h('a', {href:URL.createObjectURL(new Blob([JSON.stringify({projects}, null, 2)], {type:'application/json'})), download:'project-builder-backup.json'});
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); say('Backup downloaded.');
-};
+const built = p => step === 'loop' && current(p); // the feature on this screen
+const left = p => p.features.filter(f => f.stage !== 'saved'), chosen = p => has(p.tools) && !unsure(p);
+const stale = p => p.changes.length || p.features.some(f => f.stage !== 'build'); // building has begun, so this plan is old
+const core = p => wordsOf(message(step === 'plan' ? {...p, tools:''} : p)); // Plan asks for the tools after the copy, so they do not count as a change
+const over = p => step === 'understand' ? p.agreed && !gaps.length : step === 'loop' ? current(p)?.stage === 'saved' : !!STEPS[step][1]?.(p); // nothing left to do here
+function path(p) { // the parts of this screen, in order
+  const f = built(p), told = ['done', 'keep'], end = ['copy', 'tell'];
+  if (step === 'loop') return !f ? ['features'] : {build:[...told, ...end], fix:['fail', ...told, ...end], saved:['tell']}[f.stage] || [...end, ...told];
+  return {understand:['name', 'goal', 'who', 'features', 'where', 'look', 'later', ...end], plan:['risks', 'copy', 'tools', 'agree', 'tell'], release:end, change:['what', 'why', 'keep', ...end]}[step];
+}
+function needs(p) { // something from another step is missing: [words, help, button, where to]
+  const idea = gaps.filter(g => g in p), n = left(p).length;
+  if (step === 'understand' || !p.features.length && step === 'loop') return;
+  if (step !== 'plan' && !p.features.length) return ['Not ready yet', 'First add a feature: one thing your app must do.', 'Add a feature', () => jump('features')];
+  if (idea.length) return ['First, finish your idea', 'Still empty: ' + idea.map(g => ASK[g][0]).join(' '), 'Go to Idea', () => jump(idea[0])];
+  if (step === 'release' && n) return ['Not ready yet', `${n} of ${p.features.length} features ${n > 1 ? 'are' : 'is'} not done.`, 'Go to Build', () => go('loop')];
+}
+function start(p) { // so a person who comes back sees the right part at once
+  const f = built(p), q = path(p).find(k => gaps.includes(k)), back = wasCopied(p);
+  if (has(p.draft.feature) && path(p).includes('features')) return 'features';
+  if (over(p)) return 'tell'; if (step === 'loop' && !f) return 'features';
+  if (needs(p) && !back && !(f && q)) return 'need';
+  if (step === 'plan') return !back ? 'copy' : chosen(p) ? 'agree' : 'tools';
+  return back || (step === 'release' ? p.release : f?.stage === 'test' ? Object.values(f.tests) : []).some?.(Boolean) ? 'tell' : q || 'copy';
+}
+function first(p) { // the first feature has nothing to protect yet, so that answer writes itself
+  const f = built(p), none = p.features.every(x => x.stage === 'build' && !x.change); if (f?.stage !== 'build' || (none ? has(f.keep) : f.keep !== FIRST_KEEP)) return;
+  f.keep = none ? FIRST_KEEP : ''; save();
+}
+
+/* What stands above the question */
+function above(p) {
+  const f = built(p), s = f?.stage, far = {build:0, test:1, fix:1, review:2, saved:3}[s], note = (words, act, look = '') => h('div', {class:'note ' + look}, h('p', 0, words), act);
+  return [step === 'understand' && isBlank(p) && h('section', {id:'hero'}, h('h2', 0, 'How it works'),
+      h('ol', 0, ['Answer a few small questions.', 'Copy the message. It is called a prompt.', 'Paste it into your AI coder, the app that writes your code.'].map((t, i) => h('li', 0, h('i', 0, i + 1), t))),
+      btn('See an example project', () => { openSample(); go('understand'); }, 'text')),
+    p.name === SAMPLE.name && note('This is an example. Look at every step, or change it.', btn('Start my own', () => { newProject(); go('understand'); }, 'text'), 'calm'),
+    step === 'plan' && !p.agreed && !wasCopied(p) && stale(p) && note('You have not agreed to a plan for these features yet. Ask your AI for one.'),
+    s === 'build' && !p.agreed && note('You have not agreed to a plan yet.', btn('Go to Plan', () => go('plan'), 'text')),
+    f && h('div', {class:'ctx'}, h('p', {id:'which'}, f.name), h('ol', {class:'track', 'aria-label':'Progress'}, ['Build', s === 'fix' ? 'Fix' : 'Test', 'Review', 'Done'].map((t, i) =>
+      h('li', {class:i < far ? 'ok' : i > far ? '' : s === 'fix' ? 'bad' : 'now', 'aria-current':i === far ? 'step' : 'false'}, t)))),
+    f?.change && s !== 'saved' && note([h('b', 0, 'Change to make: '), f.change])];
+}
+
+/* The open part */
+const head = (words, help, ...more) => [h('h2', {id:'title', tabIndex:-1}, words), help && h('p', {id:'help', class:'help'}, help), more];
+const examples = (k, list, pick) => h('div', {class:'ex', role:'group', 'aria-label':'Examples: ' + ASK[k][0]}, h('p', 0, k === 'done' ? 'Tap to add a line' : 'Or tap an example'), list.map(([t], i) => btn([k === 'done' && icon('plus'), t], () => pick(i))));
+const check = (id, label, help, on, set) => h('label', {class:'check'}, h('input', {type:'checkbox', id, checked:on, onchange(e) { const was = over(P()); set(e.target.checked); save(); over(P()) ? again() : was ? haveCopied(true) : refresh(); }}), h('span', 0, label, help && h('small', 0, help)));
+function gap(e) { const i = e.value.indexOf(GAP); if (i < 0) return false; e.focus(); e.setSelectionRange(i, i + 3); return true; } // the next ___ to type over
+function rate(s) { // how much this answer helps, 0 to 3, and one tip. It never blocks
+  const [a, b] = s.toLowerCase().split(/\b(?:see|sees|show|shows|get|hear|goes|is|are)\b(.*)/s).map(t => t?.match(/\p{L}{3,}/gu) || []), slip = /\b(if|without|empty|wrong|mistake|error|nothing)\b/i.test(s);
+  const exact = /\d|["\u201c\u201d]|[\p{Ll},] \p{Lu}\p{Ll}/u.test(s) || b?.some(w => a.includes(w) && !/^(the|and|app|list|then)$/.test(w));
+  return !has(s) ? [0, 'Still empty, so your AI has to guess.'] : s.includes(GAP) ? [1, 'Now type over each ___.']
+    : !/[a-z]{2}/i.test(s) ? [2, 'Good. Say what you do, what you see, and what a mistake shows.'] : !b || s.length < 20 ? [1, a.length > 8 ? 'Good. Now say what you see.' : 'Say a bit more. What do you do? What do you see?']
+    : !exact ? [1 + slip, 'Good. Now add one exact word or number, like "Milk" or 5.'] : !slip ? [2, 'Good. Now say what you see after a mistake.'] : [3, 'Strong. Your AI knows what to build and how to check it.'];
+}
+// A question with one box. Enter presses the green button; where many lines are welcome, Ctrl+Enter does.
+function field(k, p) {
+  const o = k in p ? p : step === 'change' ? p.draft : current(p), many = k === 'done', works = p.features.filter(x => x.stage === 'saved' && x !== built(p)).slice(-3).map(x => short(x.name) + ' still works');
+  const list = many ? [[DONE[o.name] || FRAMES.find(([r]) => r.test(o.name.trim()))[1]], ...LINES] : (k === 'keep' ? [...works, ...EXAMPLES.keep] : EXAMPLES[k]).map(t => [t]), line = i => list[i][1] || list[i][0];
+  const e = h(/^(name|who|where)$/.test(k) ? 'input' : 'textarea', {id:'f-' + k, class:many ? 'box tall' : 'box', rows:many ? 3 : 1, value:o[k], autocomplete:'off', 'aria-describedby':step === 'loop' ? 'which help tip' : 'help', oninput() { o[k] = e.value; look(); save(); refresh(); },
+    onkeydown(x) { if (x.key !== 'Enter' || x.isComposing || x.shiftKey || many && !x.ctrlKey && !x.metaKey && !gap(e)) return; x.preventDefault(); if (!many || x.ctrlKey || x.metaKey) x.repeat || enter(); }});
+  const tip = many && h('p', {id:'tip', class:'tip'}), ex = examples(k, list, i => {
+    const was = e.value; e.value = many ? (was.trim() + '\n' + line(i)).trim() : line(i); say(''); e.oninput(); if (!gap(e)) many ? settle() : next();
+    if (!many && has(was) && was !== line(i)) say('Your words were replaced.', () => { o[k] = was; save(); open(k); });
+  });
+  function look() {
+    if (!grows && e.rows) { e.style.height = 0; e.style.height = e.scrollHeight + 2 + 'px'; }
+    if (!many) return; const [n, words] = rate(e.value); tip.style = `--p:${n * 34}%`; tip.textContent = words;
+    ex.querySelectorAll('button').forEach((b, i) => b.hidden = e.value.includes(line(i)));
+  }
+  look(); if (!grows) setTimeout(look); return [head(h('label', {htmlFor:e.id}, ASK[k][0]), ASK[k][1]), e, tip, ex];
+}
+function features(p) { // the must-have list, the box to add one, and examples
+  const add = h('input', {id:'f-features', class:'box', value:p.draft.feature, autocomplete:'off', 'aria-labelledby':'title', 'aria-describedby':'help', oninput() { p.draft.feature = add.value; save(); refresh(); }});
+  const put = (t, i) => {
+    const r = addFeature(p, t); if (!r.f) { say(r.text); return add.select(); }
+    if (i == null) { p.draft.feature = ''; save(); } render(); step === 'loop' ? settle() : i == null ? $('f-features').focus() : ($('ask').querySelectorAll('.ex button')[i] || $('f-features')).focus();
+    r.text.includes('plan') ? told(r, render) : say(r.text, null, true); // the list already shows it, unless the plan changed too
+  };
+  const drop = (f, i) => { const r = removeFeature(p, f); render(); ($('d-' + Math.min(i, p.features.length - 1)) || $('title')).focus(); told(r, render); };
+  const rest = EXAMPLES.feature.filter(t => !p.features.some(f => norm(f.name) === norm(t)));
+  return [head(...step === 'loop' ? ['Add your first feature', 'A feature is one thing your app must do.'] : ASK.features),
+    p.features.length && h('ol', {class:'list'}, p.features.map((f, i) => {
+      let was = f.name; const e = h('input', {id:'e-' + i, value:f.name, autocomplete:'off', 'aria-label':`Feature ${i + 1}`, oninput() { if (renameFeature(p, f, e.value)) refresh(); }, onchange() { if (e.value.trim() !== f.name) { say(has(e.value) ? 'Another feature already has that name.' : 'A feature needs a name. To delete it, press the cross.'); f.name = was; save(); refresh(); } e.value = was = f.name; }});
+      return h('li', 0, e, btn(icon('x'), () => drop(f, i), 'text', {id:'d-' + i, 'aria-label':`Remove ${f.name}`, title:'Remove'})); })),
+    h('form', {onsubmit(e) { e.preventDefault(); has(add.value) ? put(add.value) : enter(); }}, add), rest.length && examples('features', rest.map(t => [t]), i => put(rest[i], i))];
+}
+const checks = p => RELEASE.map((t, i) => check('c' + i, t, RELEASE_HELP[i], p.release[i], v => p.release[i] = v));
+function ask(p) {
+  const k = at.k, f = built(p), s = f?.stage, t = TALK[s || step], n = p.features.length, m = n - left(p).length;
+  if (k === 'need') return [head(...needs(p).slice(0, 2)), step === 'release' && left(p).map(featureRow)];
+  if (k === 'copy') return head(t[0], t[1]);
+  if (k === 'features') return features(p);
+  if (k !== 'tell') return k === 'agree' ? head(...ASK.agree) : field(k, p);
+  if (over(p)) return h('div', {class:'finish'}, icon('tick'), head(...step === 'understand' ? ['Your idea is ready', 'Tap an answer to change it.'] : step === 'plan' ? ['Your plan is ready', 'Tap an answer to change it.']
+    : !f ? ['Ready to share!', 'Show it to 2 or 3 people first. Then fix what they find.'] : m === n && n > 1 ? [`All ${n} features are done`, 'Now check the whole app before you share it.'] : [`${short(f.name)} is done`, 'A safe copy is in Git.']));
+  return head(t[2], t[3], s === 'test' && [has(f.done) && h('p', {class:'said'}, h('b', 0, 'You wrote: '), f.done), has(f.fail) && h('p', {class:'said'}, h('b', 0, 'Last time: '), f.fail),
+      h('div', 0, Object.entries(TESTS).map(([x, words]) => check('t-' + x, words, x === 'old' && !p.features.some(q => q !== f && q.stage === 'saved') ? TEST_HELP.first : TEST_HELP[x], f.tests[x], v => { f.tests[x] = v; if (Object.values(f.tests).every(Boolean)) say('All four are ticked.', null, true); })))],
+    step === 'release' && h('div', 0, checks(p)),
+    step === 'change' && h('div', 0, [...p.features, {id:'new', name:'It is something new'}].map(q => check('q-' + q.id, q.name, '', picked.has(q.id), v => v ? picked.add(q.id) : picked.delete(q.id)))));
+}
+
+/* What stands below: answers so far, and all features */
+const row = (id, mark, words, value, end, run, look = '') => h(run ? 'button' : 'div', {id, class:'row ' + look, ...(run && {type:'button', onclick:run})}, mark, h('span', 0, words, value && h('b', 0, value)), end);
+function featureRow(f) {
+  const s = f.stage, now = built(P()) === f, dot = icon(s === 'saved' ? 'tick' : s === 'fix' ? 'bad' : '', 'dot ' + ({saved:'ok', fix:'bad'}[s] || ''), {style:`--p:${{test:33, review:66}[s] || 0}%`});
+  return row('x-' + f.id, dot, '', f.name, h('em', {class:'opt'}, now ? 'You are here' : STAGES[s]), !now && (() => { openId = f.id; if (!wasCopied(P())) copied = {}; go('loop'); }), now ? 'here' : '');
+}
+function below(p) {
+  const f = built(p), n = p.features.length, extra = ['where', 'look', 'later', 'risks'];
+  const value = k => (k === 'features' ? p.features.map(x => x.name).join(', ') : k in p ? p[k] : (step === 'change' ? p.draft : f)[k]).trim();
+  return [path(p).filter(k => k !== at.k && ASK[k] && k !== 'agree' && (value(k) || !(extra.includes(k) && gaps.length || k === 'tools'))).map(k =>
+      row('r-' + k, icon(value(k) && 'tick', 'dot ' + (value(k) && 'ok')), ASK[k][0], value(k), value(k) ? h('em', 0, 'Edit') : extra.includes(k) && h('em', {class:'opt'}, 'Optional'), () => open(k, true))),
+    step === 'loop' && n > 0 && [h('h3', 0, `${n - left(p).length} of ${n} features done`), p.features.map(featureRow), row('add', icon('plus'), 'Add a feature', '', '', () => jump('features', true), 'add')],
+    step === 'release' && over(p) && h('details', 0, h('summary', 0, 'Your 6 checks'), checks(p)),
+    step === 'change' && p.changes.length && h('details', 0, h('summary', 0, `Past changes: ${p.changes.length}`), p.changes.map(c => h('p', 0, `${c.date}: ${c.what}${c.why && ` (${c.why})`}`)))];
+}
+
+/* The buttons. The first one is green: always one, always the next thing to do. */
+function answers(p) { // for a person who is back from the AI coder
+  const f = current(p), next = left(p)[0], tick = list => { const n = list.filter(x => !x).length; return n && btn(`Tick ${n} more`, () => $('ask').querySelector('input:not(:checked)').focus()); };
+  const to = (stage, words) => btn(words, () => {
+    const was = f.fail, r = moveFeature(f, stage); if (stage === 'fix') { f.fail = ''; save(); } // a new problem needs new words
+    openId = f.id; remember(); again(); told({text:`Moved to ${STAGES[stage]}.`, undo() { r.undo(); f.fail = was; save(); }}, again); }, '', {'data-to':stage});
+  if (step === 'understand') return [btn('Next: Plan', () => go('plan'))];
+  if (step === 'plan') return [btn('Next: Build', () => go('loop'))];
+  if (step === 'release') { const list = [btn('Back up now', downloadBackup), btn('Change something', () => go('change'))]; return !over(p) ? [tick(p.release)] : backup === new Date().toLocaleDateString('en-CA') ? list.reverse() : list; }
+  if (step === 'change') return [!has(p.draft.what) ? btn('Write what should change', () => open('what')) : !picked.size ? btn('Choose what will change', () => $('ask').querySelector('input').focus())
+    : btn('Start this change', () => { const r = applyChange(p); if (!r.undo) return say(r.text); go('plan'); told(r, () => go('change')); })];
+  return {build:() => [to('test', 'Yes, it runs'), to('fix', 'No, it has a problem')],
+    test:() => [tick(Object.values(f.tests)) || to('review', 'Yes, all 4 work'), to('fix', 'Something is wrong')],
+    fix:() => [to('test', 'Yes, test again'), btn('No, not yet', () => { copied = {}; remember(); open('fail'); say('Write what you see now. Then copy the new prompt.'); })],
+    review:() => [to('saved', 'Yes, it is saved'), to('fix', 'It found a problem')],
+    saved:() => [next ? btn('Next: ' + short(next.name), () => { openId = next.id; copied = {}; go('loop'); }) : btn('Next: Share', () => go('release'))]}[f.stage]();
+}
+function buttons(p, copy) {
+  const k = at.k, need = k === 'need' && needs(p);
+  if (need) return [btn(need[2], need[3])];
+  if (k === 'features' && has(p.draft.feature)) return [btn('Add it', () => $('f-features').form.requestSubmit())];
+  if (k === 'agree') return [btn('Yes, start building', () => { p.agreed = true; save(); go('loop'); say('You agreed to the plan.', () => { p.agreed = false; save(); go('plan'); }); timer = setTimeout(say, 10000, ''); })]; // agreeing is easy to undo later, so this message may go
+  if (k === 'tell') return answers(p);
+  if (k === 'tools' || k !== 'copy' && gaps.length) return [btn('Next', next)];
+  if (k !== 'copy' && (over(p) || wasCopied(p))) return [btn('Done', () => open(start(p)))];
+  return [refused ? btn('I copied it', () => haveCopied()) : copy, k === 'copy' && !refused && btn('I did this already', () => haveCopied(true))];
+}
+
+function next() { // from this question to the next empty one
+  const p = P(), k = at.k, box = $('f-' + k); if (gap(box)) return;
+  if (gaps.includes(k) || k === 'tools' && !chosen(p)) { say('Write a few words first, or tap an example.'); return box.focus(); }
+  open(path(p).find(x => gaps.includes(x)) || (gaps[0] ? 'need' : start(p)));
+}
+function up() { // begin at the top; if the job is too tall for this window, just below the header
+  const end = $('ask').getBoundingClientRect().bottom + scrollY + $('act').offsetHeight + 40; scrollTo(0, wasCopied(P()) && end > innerHeight ? $('main').offsetTop : 0);
+}
+function enter() { typing = true; green().click(); typing = false; }
+function settle(tap) { // on a touch screen a box opens the keyboard, so only when its row was tapped or the keyboard is already open
+  const e = (tap || typing || !touch) && $('f-' + at.k); if (!e) return $('title').focus({preventScroll:true}); e.focus(); if (!gap(e)) e.setSelectionRange(1e6, 1e6);
+}
+function open(k, tap) { const r = k !== at.k && late(); at = {here:here(P()), k}; refused = false; say(''); render(); up(); settle(tap); if (r) told(r, render); }
+function jump(k, tap) { if (!path(P()).includes(k)) go('understand'); open(k, tap); } // to a question on any step
+
+function refresh() { // everything around the open part, but never its box
+  const p = P(), k = at.k, f = built(p), title = q => short(q.name.trim() || 'Untitled project'); prompt_(p);
+  const n = gaps.length, back = wasCopied(p), after = back && copied.text && /^(tell|tools|agree)$/.test(k) && !over(p), old = after && copied.text !== core(p);
+  const copy = btn([icon('copy'), back ? 'Copy again' : n && k !== 'copy' ? 'Copy anyway' : 'Copy prompt'], copyPrompt, '', {id:'copy'}), list = flat(buttons(p, copy));
+  hold(() => {
+    list.forEach((b, i) => { b.id ||= 'a' + i; if (!i) b.className = 'go'; }); fill('act', list);
+    fill('strip', refused ? h('p', 0, BLOCKED) : after && [h('p', 0, old ? 'Your answers changed after you copied.' : n ? `Copied, but ${n} ${n > 1 ? 'parts are' : 'part is'} empty, so your AI may guess.` : COPIED), copy]); $('strip').className = refused || old || n ? 'old' : '';
+    if (!copy.className) copy.className = 'text'; fill('spare', !copy.isConnected && copy);
+    fill('nav', Object.entries(STEPS).map(([s, [t, ok]], i) => btn([ok?.(p) ? icon('tick') : s === 'change' ? icon('loop') : h('i', 0, i + 1), t], () => go(s), ok?.(p) ? 'ok' : '', {id:'n-' + s, 'data-step':s, 'aria-label':t + (ok?.(p) ? ', done' : ''), ...(s === step && {'aria-current':'step'})})));
+    fill('rest', below(p));
+  });
+  fill('pick', projects.map((q, i) => h('option', {value:i, selected:i === cur}, title(q)))); $('pick').hidden = projects.length < 2;
+  fill('more', h('span', 0, isBlank(p) ? 'Menu' : title(p)), icon('down')); fill('kept', 'Your work stays in this browser only. ', backup ? `Last backup: ${backup}.` : 'No backup yet.');
+  fill('ptitle', (f ? f.stage === 'saved' ? 'Summary' : STAGES[f.stage] : STEPS[step][0]) + ' prompt'); $('paper').hidden = step === 'loop' && !f || step === 'release' && k === 'need'; $('hint').hidden = !n;
+  fill('state', n ? n + ' empty' : back && copied.text === core(p) ? 'Copied' : 'Ready'); $('state').className = n ? 'chip old' : 'chip';
+  fill('out', message(p).map(x => typeof x === 'string' ? x : h(!x.text || x.text.includes(GAP) ? 'mark' : 'b', {class:x.box && x.box === k ? 'now' : ''}, x.text || `[${x.hint}]`)));
+  $('out').scrollHeight > $('out').clientHeight + 1 ? $('out').tabIndex = 0 : $('out').removeAttribute('tabindex'); // so the arrow keys can scroll a long prompt
+  const now = $('out').querySelector('.now'); if (now) $('out').scrollTop = now.offsetTop - 80;
+  $('main').dataset.at = k; document.body.className = isBlank(p) ? 'new' : ''; document.title = $('title').textContent + ' | ' + (p.name.trim() || 'Project Builder');
+}
+function render(top) { // draws the open part too. top: a new screen, so begin at its question
+  const p = P(); first(p); prompt_(p); if (at.here !== here(p) || /^(tell|need)$/.test(at.k) || !path(p).includes(at.k)) { at = {here:here(p), k:start(p)}; refused = false; }
+  hold(() => { fill('top', above(p)); fill('ask', ask(p)); refresh(); });
+  if (top) { up(); settle(); }
+}
+const redraw = () => render(); // for the engine: another tab changed something
+
+const COPIED = touch ? 'Copied. In your AI coder, hold the box and tap Paste.' : `Copied. Paste it into your AI coder (${/Mac/.test(navigator.platform) ? 'Cmd' : 'Ctrl'}+V).`;
+const BLOCKED = 'Your browser did not let me copy. The prompt is marked: ' + (touch ? 'hold it and tap Copy.' : 'press Ctrl+C.');
+async function copyPrompt() {
+  if (late()) refresh();
+  try { await navigator.clipboard.writeText($('out').value); haveCopied(); }
+  catch { if (path(P()).includes('copy')) open('copy'); refused = true; refresh(); getSelection().selectAllChildren($('out')); say(BLOCKED, null, true); }
+}
+function haveCopied(skip) { // skip: the person did this already, so nothing was copied now
+  const p = P(), n = gaps.length; copied = {at:here(p), text:skip ? '' : core(p)}; refused = false; remember(); at = {}; again();
+  if (!skip) say(n ? `Copied, but still empty: ${gaps.map(g => ASK[g][0]).join(' ')}` : COPIED, null, true); // the strip shows it
+}
+function downloadBackup() {
+  const day = new Date().toLocaleDateString('en-CA'), a = h('a', {href:URL.createObjectURL(new Blob([JSON.stringify({projects}, null, 2)], {type:'application/json'})), download:`project-builder-backup-${day}.json`});
+  a.click(); backup = day; remember(); refresh(); say('Backup sent to your downloads. Check that the file is there.'); // the browser may still ask where to save it
+}
+
+$('out').oncopy = () => refused && setTimeout(haveCopied);
+$('main').addEventListener('click', e => { if (e.detail > 1 && e.target.closest('button')) { e.preventDefault(); e.stopPropagation(); } }, true); // a double press must not answer the next question too
+$('main').addEventListener('input', () => say(''), true);
+addEventListener('resize', () => touch && document.activeElement.matches('.box,.list input') && document.activeElement.scrollIntoView({block:'nearest'})); // the phone keyboard has opened: keep the box above the button bar
+$('panel').onclick = e => { if (e.target.id !== 'pick') $('panel').hidePopover(); };
+$('panel').addEventListener('focusout', e => { const to = e.relatedTarget; if (to && to.id !== 'more' && !$('panel').contains(to)) $('panel').hidePopover(); });
+$('pick').onchange = e => { const keys = e.target.matches(':focus-visible'); openProject(+e.target.value); if (!keys) { go(step); return $('panel').hidePopover(); } remember(); say(''); render(); };
+$('new').onclick = () => { const was = P().name.trim(); newProject(); go('understand'); say('New project started.' + (was && $('warn').hidden ? ` "${short(was)}" is safe in your list.` : '')); };
+$('del').onclick = () => { if (!isBlank(P()) && !confirm(`Delete "${short(P().name.trim() || 'Untitled project')}" and all its features?`)) return; const s = step, r = deleteProject(); go('understand'); told(r, () => go(s)); };
+$('backup').onclick = $('rescue').onclick = downloadBackup;
 $('restore').onclick = () => $('file').click();
-$('more').onclick = e => { if (e.target.tagName === 'BUTTON') $('more').open = false; };
 $('file').onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
-  try {
-    const s = JSON.parse(await file.text());
-    if (!Array.isArray(s?.projects) || !s.projects.length) throw 0;
-    cur = projects.length; projects.push(...s.projects.map(clean)); openId = ''; save(); go('understand');
-    say(`Restored ${s.projects.length} project(s). Your other projects are still here.`);
-  } catch { say('That file is not a Project Builder backup.'); }
+  try { const text = restore(await file.text()); go('understand'); say(text); } catch { say('That file is not a Project Builder backup.'); }
   e.target.value = '';
 };
-$('copy').onclick = async () => {
-  try { await navigator.clipboard.writeText($('out').value); say('Copied. Paste it into your AI coder.'); }
-  catch { $('out').select(); say('Press Ctrl+C to copy the selected text.'); }
-};
-render();
+['storage', 'pageshow', 'focus'].forEach(t => addEventListener(t, () => pull() && redraw()));
+addEventListener('hashchange', () => { const s = location.hash.slice(1); if (Object.hasOwn(STEPS, s) && s !== step) go(s); });
+addEventListener('beforeunload', e => { if (!$('warn').hidden) e.preventDefault(); });
+if (!location.hash) location.replace('#' + step); // so the first Back also stays on this page
+$('logo').src = $('icon').href; render(); warn(!canSave);
 </script>
 </body>
 </html>
