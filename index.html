@@ -57,7 +57,7 @@ h2,.finish p{text-wrap:balance}.finish{text-align:center;background:#fff;border-
 
 #dock{position:fixed;z-index:3;inset:auto 0 0;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 0 0 1px var(--line),0 -8px 24px #0c4a3114;padding:12px var(--side) max(12px,env(safe-area-inset-bottom))}
 #act button{flex:1 1 auto;min-height:56px;padding:8px 16px}
-#snack{position:absolute;inset:auto var(--side) calc(100% + 8px);justify-content:space-between;background:var(--ink);color:#fff;border-radius:16px;padding:4px 4px 4px 16px;min-height:56px;pointer-events:none}#undo{background:none;border-color:transparent;color:#a8e6c6;pointer-events:auto}
+#snack{position:absolute;inset:auto var(--side) calc(100% + 8px);justify-content:space-between;background:var(--ink);color:#fff;border-radius:16px;padding:4px 4px 4px 16px;min-height:56px;pointer-events:none}#undo{flex:none;background:none;border-color:transparent;color:#a8e6c6;pointer-events:auto}
 #snack.quiet{clip-path:inset(50%)}
 
 #paper{background:#fff;border-radius:24px;box-shadow:0 0 0 1px var(--line),0 8px 24px #0c4a310d;padding:8px 20px 20px;margin-top:24px}.bar{min-height:56px;flex:none}.bar h2{font-size:1.125rem}#spare{margin:0 -12px 0 auto}
@@ -313,12 +313,15 @@ function deleteProject() {
   return {text:`Deleted "${short(gone.name.trim() || 'Untitled project')}".`, undo:() => { projects = projects.filter(p => !isBlank(p)); projects.splice(i, 0, gone); openProject(projects.indexOf(gone)); }};
 }
 function openSample() { const i = projects.findIndex(p => p.name === SAMPLE.name); if (i >= 0) return openProject(i); projects = projects.filter(p => !isBlank(p)); openProject(projects.push(clean(SAMPLE)) - 1); }
-function restore(text) { // returns what to tell the person; throws if this is not one of our files
-  const list = JSON.parse(text)?.projects, found = (Array.isArray(list) ? list : []).map(p => clean(p)).filter(p => !isBlank(p));
+function restore(text) { // returns what to tell the person, and an Undo; throws if this is not one of our files
+  const plain = (_, v) => typeof v === 'string' ? v.replace(/[\u{E0000}-\u{E007F}]/gu, '') : v; // letters nobody can see, but an AI would read
+  const list = JSON.parse(text, plain)?.projects, found = (Array.isArray(list) ? list : []).map(p => clean(p)).filter(p => !isBlank(p));
   if (!found.length) throw Error('not a backup');
-  const fresh = found.filter(p => !projects.some(q => same(bare(p), bare(q)))); projects.push(...fresh);
-  openProject(fresh.length ? projects.length - fresh.length : projects.findIndex(q => same(bare(q), bare(found[0]))));
-  return !fresh.length ? 'You already have everything in this backup.' : `${fresh.length} project${fresh.length > 1 ? 's are' : ' is'} back. Your other projects are still here.`;
+  const was = P(), fresh = found.filter(p => !projects.some(q => same(bare(p), bare(q))));
+  if (!fresh.length) { openProject(projects.findIndex(q => same(bare(q), bare(found[0])))); return {text:'You already have everything in this backup.'}; }
+  projects = projects.filter(p => !isBlank(p)); const others = projects.length; projects.push(...fresh); openProject(others);
+  return {text:`${fresh.length} project${fresh.length > 1 ? 's are' : ' is'} back.${others ? ' Your other projects are still here.' : ''}`, undo:() => {
+    projects = projects.filter(p => !fresh.includes(p)); if (!projects.length) projects.push(clean()); openProject(Math.max(0, projects.indexOf(was))); }};
 }
 
 // The prompt as a list: plain words, and {box, hint, text} for the person's own words. box: where they were typed, if on this screen.
@@ -437,7 +440,7 @@ const check = (id, label, help, on, set) => h('label', {class:'check'}, h('input
 function gap(e) { const i = e.value.indexOf(GAP); if (i < 0) return false; e.focus(); e.setSelectionRange(i, i + 3); return true; } // the next ___ to type over
 function rate(s) { // how much this answer helps, 0 to 3, and one tip. It never blocks
   const [a, b] = s.toLowerCase().split(/\b(?:see|sees|show|shows|get|hear|goes|is|are)\b(.*)/s).map(t => t?.match(/\p{L}{3,}/gu) || []), slip = /\b(if|without|empty|wrong|mistake|error|nothing)\b/i.test(s);
-  const exact = /\d|["\u201c\u201d]|[\p{Ll},] \p{Lu}\p{Ll}/u.test(s) || b?.some(w => a.includes(w) && !/^(the|and|app|list|then)$/.test(w));
+  const before = new Set(a), exact = /\d|["\u201c\u201d]|[\p{Ll},] \p{Lu}\p{Ll}/u.test(s) || b?.some(w => before.has(w) && !/^(the|and|app|list|then)$/.test(w));
   return !has(s) ? [0, 'Still empty, so your AI has to guess.'] : s.includes(GAP) ? [1, 'Now type over each ___.']
     : !/[a-z]{2}/i.test(s) ? [2, 'Good. Say what you do, what you see, and what a mistake shows.'] : !b || s.length < 20 ? [1, a.length > 8 ? 'Good. Now say what you see.' : 'Say a bit more. What do you do? What do you see?']
     : !exact ? [1 + slip, 'Good. Now add one exact word or number, like "Milk" or 5.'] : !slip ? [2, 'Good. Now say what you see after a mistake.'] : [3, 'Strong. Your AI knows what to build and how to check it.'];
@@ -604,13 +607,14 @@ $('backup').onclick = $('rescue').onclick = downloadBackup;
 $('restore').onclick = () => $('file').click();
 $('file').onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
-  try { const text = restore(await file.text()); go('understand'); say(text); } catch { say('That file is not a Project Builder backup.'); }
+  try { const s = step, r = restore(await file.text()); go('understand'); told(r, () => go(s)); } catch { say('That file is not a Project Builder backup.'); }
   e.target.value = '';
 };
 ['storage', 'pageshow', 'focus'].forEach(t => addEventListener(t, () => pull() && redraw()));
 addEventListener('hashchange', () => { const s = location.hash.slice(1); if (Object.hasOwn(STEPS, s) && s !== step) go(s); });
 addEventListener('beforeunload', e => { if (!$('warn').hidden) e.preventDefault(); });
 if (!location.hash) location.replace('#' + step); // so the first Back also stays on this page
+remember();
 $('logo').src = $('icon').href; render(); warn(!canSave);
 </script>
 </body>
